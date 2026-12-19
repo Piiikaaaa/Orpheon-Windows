@@ -74,6 +74,7 @@ fun OrpheonApp(app: AppState) {
             }
         }
         ConfirmDialog(app)
+        UpdateDialog(app)
     }
 }
 
@@ -126,5 +127,25 @@ private fun ConfirmDialog(app: AppState) {
         text = { Text(r.text) },
         confirmButton = { TextButton(onClick = { app.extensions.answerConfirm(true) }) { Text("Allow") } },
         dismissButton = { TextButton(onClick = { app.extensions.answerConfirm(false) }) { Text("No") } },
+    )
+}
+
+/** A new version was found: read what is new, install now or later. */
+@Composable
+private fun UpdateDialog(app: AppState) {
+    val u = app.updater.available ?: return
+    if (!app.updater.prompt) return
+    val ready = app.updater.downloaded != null
+    AlertDialog(
+        onDismissRequest = { app.updater.prompt = false },
+        title = { Text("Orpheon ${u.version} is available") },
+        text = {
+            Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(if (ready) "The update is downloaded. Orpheon will close, install it and open again." else app.updater.status.ifBlank { "Downloading…" }, fontSize = 14.sp)
+                if (u.notes.isNotBlank()) Text(u.notes.take(600), fontSize = 13.sp, color = Palette.TextDim)
+            }
+        },
+        confirmButton = { TextButton(onClick = { app.updater.prompt = false; app.updater.installNow() }, enabled = ready || u.msiUrl == null) { Text(if (ready) "Install and restart" else "Open release page") } },
+        dismissButton = { TextButton(onClick = { app.updater.prompt = false }) { Text("Later") } },
     )
 }

@@ -46,6 +46,7 @@ import app.myspoti.extensions.Catalog
 import app.myspoti.extensions.ExtensionPackage
 import app.myspoti.extensions.Manifest
 import app.myspoti.extensions.Setting
+import app.orpheon.desktop.APP_VERSION
 import app.orpheon.desktop.AppState
 import app.orpheon.desktop.ext.InstalledExtension
 import app.orpheon.desktop.ext.jsonOf
@@ -292,4 +293,4 @@ private fun InstallFromTab(app: AppState, busy: Boolean, prepare: (suspend () ->
     }
 }
 
-const val APP_VERSION = "1.0.0"
+

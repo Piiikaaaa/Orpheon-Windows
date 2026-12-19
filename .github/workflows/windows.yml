@@ -29,15 +29,20 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # A tag windows-v1.2.3 builds version 1.2.3 (the app compares it with the release it finds to update itself).
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^windows-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then echo "VERSION_ARG=-PappVersion=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"; fi
+
       - name: Tests (queue, lyrics, equalizer)
         run: ./gradlew :app:test --no-daemon --stacktrace
 
       - name: Installers (.msi and .exe)
-        run: ./gradlew :app:packageMsi :app:packageExe --no-daemon --stacktrace
+        run: ./gradlew :app:packageMsi :app:packageExe $VERSION_ARG --no-daemon --stacktrace
 
       - name: Portable folder (.zip, no install)
         run: |
-          ./gradlew :app:createDistributable --no-daemon --stacktrace
+          ./gradlew :app:createDistributable $VERSION_ARG --no-daemon --stacktrace
           cd app/build/compose/binaries/main/app
           7z a -tzip "$GITHUB_WORKSPACE/windows/Orpheon-Windows-portable.zip" Orpheon
 

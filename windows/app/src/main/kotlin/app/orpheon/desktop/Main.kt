@@ -26,6 +26,7 @@ import app.orpheon.desktop.ui.OrpheonApp
 
 fun main() {
     val app = AppState()
+    app.updater.start()
     application {
         var visible by remember { mutableStateOf(true) }
         val settings by app.settings.state.collectAsState()

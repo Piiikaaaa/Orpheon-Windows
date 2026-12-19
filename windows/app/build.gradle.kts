@@ -8,7 +8,8 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-val appVersion = "1.0.0"
+// The release workflow passes the tag's number (-PappVersion=1.2.3); the app learns it from a generated resource.
+val appVersion: String = (findProperty("appVersion") as String?)?.takeIf { Regex("""\d+\.\d+\.\d+""").matches(it) } ?: "1.0.0"
 // FFmpeg (through JavaCV) decodes every format the sources bring: MP3, AAC/M4A, FLAC, Opus, Vorbis, DASH...
 val javacvVersion = "1.5.12"
 val ffmpegVersion = "7.1.1-$javacvVersion"
@@ -54,6 +55,16 @@ dependencies {
 tasks.test {
     useJUnitPlatform()
 }
+
+val versionDir = layout.buildDirectory.dir("generated/version")
+val writeVersion by tasks.registering {
+    val out = versionDir.map { it.file("orpheon-version.txt") }
+    inputs.property("version", appVersion)
+    outputs.file(out)
+    doLast { out.get().asFile.apply { parentFile.mkdirs(); writeText(appVersion) } }
+}
+sourceSets.main { resources.srcDir(versionDir) }
+tasks.named("processResources") { dependsOn(writeVersion) }
 
 compose.desktop {
     application {

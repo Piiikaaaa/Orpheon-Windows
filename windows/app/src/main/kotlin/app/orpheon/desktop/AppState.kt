@@ -55,6 +55,7 @@ class AppState {
     val catalogs = Catalogs(http) { settings.state.value }
     private val lyrics = LyricsService(extensions, http)
     val player = PlayerController(scope, settings, library, extensions, catalogs, lyrics)
+    val updater = Updater(http, scope, { settings.state.value.autoUpdate }, { shutdown() })
 
     // ---- navigation ----------------------------------------------------------------------------------------
 

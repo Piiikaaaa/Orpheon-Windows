@@ -68,6 +68,8 @@ data class Settings(
     /** The Immersive look: the cover blurred behind the player, and the lyrics beside it. */
     val immersive: Boolean = true,
     val showLyricsPreview: Boolean = true,
+    /** Look for new versions of the app and download them in the background. */
+    val autoUpdate: Boolean = true,
 )
 
 class SettingsStore(private val file: JsonFile<Settings>) {

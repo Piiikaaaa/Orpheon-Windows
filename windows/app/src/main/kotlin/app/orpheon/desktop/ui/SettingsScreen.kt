@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.orpheon.desktop.APP_VERSION
 import app.orpheon.desktop.AppState
 import app.orpheon.desktop.dataFolder
 
@@ -89,6 +91,14 @@ fun SettingsScreen(app: AppState) {
             s.countryCode, { v -> app.settings.update { it.copy(countryCode = v.uppercase().take(2)) } },
             label = { Text("Country (2 letters)") }, singleLine = true, modifier = Modifier.width(220.dp).padding(top = 8.dp),
         )
+
+        SectionTitle("Updates")
+        SwitchRow("Update automatically", "Looks for a new version when Orpheon starts (and every few hours), downloads it in the background and asks before installing.", s.autoUpdate) { v -> app.settings.update { it.copy(autoUpdate = v) } }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(onClick = { app.updater.check(manual = true) }, enabled = !app.updater.checking) { Text("Check now") }
+            if (app.updater.downloaded != null) Button(onClick = { app.updater.installNow() }) { Text("Install ${app.updater.available?.version} and restart") }
+        }
+        if (app.updater.status.isNotBlank()) Dim(app.updater.status, maxLines = 2)
 
         SectionTitle("About")
         Text("Orpheon for Windows ${APP_VERSION}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
