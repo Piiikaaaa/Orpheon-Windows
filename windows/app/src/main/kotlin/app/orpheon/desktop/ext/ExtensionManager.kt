@@ -4,7 +4,11 @@ package app.orpheon.desktop.ext
 import app.myspoti.extensions.Archive
 import app.myspoti.extensions.AudioQuery
 import app.myspoti.extensions.AudioStream
+import app.myspoti.extensions.BlockList
 import app.myspoti.extensions.Catalog
+import app.myspoti.extensions.CodeHost
+import app.myspoti.extensions.Discovery
+import app.myspoti.extensions.GitHub
 import app.myspoti.extensions.ExtensionException
 import app.myspoti.extensions.ExtensionPackage
 import app.myspoti.extensions.ExtensionRuntime
@@ -30,7 +34,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -199,12 +208,53 @@ class ExtensionManager(
         return Archive.toPackage(download(repo.archive(GitHubRepo.HEAD, false)))
     }
 
-    /** The extension store's list (the official index). */
-    suspend fun storeIndex(url: String = OFFICIAL_INDEX): Catalog = Catalog.parse(String(download(url), Charsets.UTF_8))
+    /**
+     * The extension store's list, built like the phone app's: the official index plus the extensions found by topic
+     * ([Discovery.TOPIC]) on GitHub, GitLab and Codeberg. One source failing leaves the others; the error is only
+     * raised when every source fails.
+     */
+    suspend fun storeIndex(): Catalog = coroutineScope {
+        val errors = mutableListOf<String>()
+        val official = async { runCatching { Catalog.parse(String(download(OFFICIAL_INDEX), Charsets.UTF_8)) } }
+        val blockedJson = async { runCatching { BlockList.parse(String(download(GitHub.BLOCKED_URL), Charsets.UTF_8)) } }
+        val found = async { runCatching { discover() } }
+        val off = official.await().also { r -> r.exceptionOrNull()?.let { errors += "Official list: ${it.message ?: it}" } }.getOrNull()
+        val com = found.await().also { r -> r.exceptionOrNull()?.let { errors += "Community: ${it.message ?: it}" } }.getOrNull()
+        val extraBlocks = blockedJson.await().getOrNull()?.blocked.orEmpty()
+        if (off == null && com == null) throw ExtensionException(errors.joinToString("; "))
+        // The official (reviewed, hash-checked) entries win a tie.
+        val entries = (off?.extensions.orEmpty() + com.orEmpty()).distinctBy { it.id }
+        Catalog(name = "Orpheon", extensions = entries, blocked = off?.blocked.orEmpty() + extraBlocks)
+    }
+
+    /** The repositories with the topic on each host, with their manifests, as store entries. */
+    private suspend fun discover(): List<Catalog.Entry> = coroutineScope {
+        val failed = mutableListOf<String>()
+        val repos = CodeHost.entries.map { h ->
+            async {
+                runCatching { Discovery.parse(h, String(download(Discovery.searchUrl(h)), Charsets.UTF_8)) }
+                    .getOrElse { synchronized(failed) { failed += "${h.label}: ${it.message ?: it}" }; emptyList() }
+            }
+        }.awaitAll().flatten()
+        if (failed.size == CodeHost.entries.size) throw ExtensionException(failed.joinToString("; "))
+        val gate = Semaphore(8)
+        repos.map { f ->
+            async {
+                gate.withPermit {
+                    runCatching {
+                        val url = f.manifestUrl() ?: return@runCatching null
+                        Manifest.parse(String(download(url), Charsets.UTF_8)).takeIf { it.problems().isEmpty() }
+                            ?.let { Discovery.entry(f, it.localized("en")) }
+                    }.getOrNull()
+                }
+            }
+        }.awaitAll().filterNotNull()
+    }
 
     /** A store entry's package, checked against the index's hash and block list. */
     suspend fun fetchEntry(index: Catalog, entry: Catalog.Entry, indexUrl: String = OFFICIAL_INDEX): ByteArray {
-        val bytes = if (entry.repo != null && entry.url.isBlank()) fetchPackage(entry.repo!!) else download(Catalog.resolve(indexUrl, entry.url))
+        val bytes = if (entry.repo != null && entry.url.isBlank()) fetchPackage(entry.repo!!)
+        else Archive.toPackage(download(Catalog.resolve(indexUrl, entry.url)))
         val sha = sha256(bytes)
         if (entry.sha256.isNotBlank() && !entry.sha256.equals(sha, ignoreCase = true)) {
             throw ExtensionException("the package does not match the store's checksum: not installed")

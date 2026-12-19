@@ -250,7 +250,7 @@ private fun StoreTab(app: AppState, busy: Boolean, onInstall: (Catalog, Catalog.
             val shown = index.extensions.filter { it.compatible(APP_VERSION) }.filter {
                 filter.isBlank() || (it.name + it.description + it.tags.joinToString(" ")).contains(filter, ignoreCase = true)
             }
-            if (shown.isEmpty()) Empty("Nothing found.")
+            if (shown.isEmpty()) Empty(if (filter.isBlank()) "No extensions found yet. The store reads the official list and the repositories tagged “myspoti-extension” on GitHub, GitLab and Codeberg. Try Refresh." else "Nothing found.")
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(shown, key = { it.id }) { e ->
                     val have = installed.firstOrNull { it.manifest.id == e.id }
