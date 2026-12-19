@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       # A tag windows-v1.2.3 builds version 1.2.3 (the app compares it with the release it finds to update itself).
       - name: Version
