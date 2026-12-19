@@ -1,0 +1,172 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+package app.orpheon.desktop.ui
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.orpheon.desktop.AppState
+import app.orpheon.desktop.Route
+import app.orpheon.desktop.core.Card
+import app.orpheon.desktop.core.Song
+
+fun formatTime(ms: Long): String {
+    val total = (ms / 1000).coerceAtLeast(0)
+    val h = total / 3600
+    val m = (total % 3600) / 60
+    val s = total % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+/** A cover from [url] (or a placeholder while it loads or when there is none). */
+@Composable
+fun Cover(app: AppState, url: String?, size: Dp, round: Boolean = false, modifier: Modifier = Modifier) {
+    var bitmap by remember(url) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(url) { bitmap = if (url == null) null else app.images.load(url) }
+    val shape = if (round) CircleShape else RoundedCornerShape(8.dp)
+    Box(
+        modifier.size(size).clip(shape).background(Palette.SurfaceHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        val b = bitmap
+        if (b != null) Image(b, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Text(if (round) "♫" else "♪", color = Palette.TextDim, fontSize = (size.value / 3).sp)
+    }
+}
+
+@Composable
+fun Title(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier.padding(top = 22.dp, bottom = 8.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+
+@Composable
+fun Dim(text: String, modifier: Modifier = Modifier, maxLines: Int = 1) =
+    Text(text, modifier, color = Palette.TextDim, fontSize = 13.sp, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+
+@Composable
+fun Empty(text: String, modifier: Modifier = Modifier) =
+    Box(modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { Dim(text, maxLines = 4) }
+
+/** A row of cards (albums, artists, playlists) that scrolls sideways. */
+@Composable
+fun CardRow(app: AppState, cards: List<Card>, onClick: (Card) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        items(cards, key = { it.uri }) { c -> CardView(app, c, onClick) }
+    }
+}
+
+@Composable
+fun CardView(app: AppState, c: Card, onClick: (Card) -> Unit) {
+    Column(
+        Modifier.width(160.dp).clip(RoundedCornerShape(10.dp)).clickable { onClick(c) }.padding(6.dp),
+        horizontalAlignment = if (c.round) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        Cover(app, c.cover, 148.dp, round = c.round)
+        Spacer(Modifier.height(8.dp))
+        Text(c.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+        Dim(c.subtitle)
+    }
+}
+
+/** One song in a list: cover, title, artist, time, a heart and a menu. */
+@Composable
+fun SongRow(
+    app: AppState,
+    song: Song,
+    index: Int? = null,
+    playing: Boolean = false,
+    onPlay: () -> Unit,
+    extraMenu: @Composable (close: () -> Unit) -> Unit = {},
+) {
+    val library by app.library.state.collectAsState()
+    val liked = library.liked.any { it.uri == song.uri }
+    var menu by remember { mutableStateOf(false) }
+    var pick by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onPlay).padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (index != null) {
+            Text(
+                if (playing) "♪" else "${index + 1}", Modifier.width(32.dp),
+                color = if (playing) Palette.Accent else Palette.TextDim, fontSize = 13.sp,
+            )
+        }
+        Cover(app, song.cover, 42.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (playing) Palette.Accent else Palette.Text, fontWeight = FontWeight.Medium, fontSize = 14.sp,
+            )
+            Dim(song.subtitle)
+        }
+        Text(
+            if (liked) "♥" else "♡", Modifier.clip(CircleShape).clickable { app.library.toggleLike(song) }.padding(8.dp),
+            color = if (liked) Palette.Accent else Palette.TextDim, fontSize = 18.sp,
+        )
+        if (song.durationMs > 0) Dim(formatTime(song.durationMs), Modifier.width(52.dp))
+        Box {
+            Text("⋯", Modifier.clip(CircleShape).clickable { menu = true }.padding(horizontal = 10.dp, vertical = 2.dp), fontSize = 20.sp, color = Palette.TextDim)
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(text = { Text("Play next") }, onClick = { app.player.playNext(listOf(song)); app.say("Plays next"); menu = false })
+                DropdownMenuItem(text = { Text("Add to queue") }, onClick = { app.player.addToQueue(listOf(song)); app.say("Added to the queue"); menu = false })
+                DropdownMenuItem(text = { Text("Add to a playlist…") }, onClick = { menu = false; pick = true })
+                song.albumUri?.let { uri -> DropdownMenuItem(text = { Text("Go to album") }, onClick = { menu = false; app.go(Route.Album(uri)) }) }
+                song.artistUri?.let { uri -> DropdownMenuItem(text = { Text("Go to artist") }, onClick = { menu = false; app.go(Route.Artist(uri)) }) }
+                extraMenu { menu = false }
+            }
+        }
+    }
+    if (pick) PlaylistPicker(app, listOf(song)) { pick = false }
+}
+
+/** Play and Shuffle buttons of a list. */
+@Composable
+fun PlayButtons(app: AppState, songs: List<Song>, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.material3.Button(onClick = { app.player.play(songs, 0) }, enabled = songs.isNotEmpty()) { Text("▶  Play") }
+        androidx.compose.material3.OutlinedButton(onClick = { app.player.shufflePlay(songs) }, enabled = songs.isNotEmpty()) { Text("🔀  Shuffle") }
+        TextButton(onClick = { app.player.addToQueue(songs); app.say("Added to the queue") }, enabled = songs.isNotEmpty()) { Text("Add to queue") }
+    }
+}

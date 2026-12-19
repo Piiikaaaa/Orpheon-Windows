@@ -1,0 +1,60 @@
+name: Orpheon for Windows
+
+# Builds the Windows 11 (64-bit) installers of the desktop app in /windows.
+# Run it by hand (Actions > Orpheon for Windows > Run workflow), or push a tag like windows-v1.0.0 to also
+# publish the files on a release.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["windows-v*"]
+    paths: ["windows/**", "base/api/**", "base/catalog/**", "base/extensions/**", ".github/workflows/windows.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests (queue, lyrics, equalizer)
+        run: ./gradlew :app:test --no-daemon --stacktrace
+
+      - name: Installers (.msi and .exe)
+        run: ./gradlew :app:packageMsi :app:packageExe --no-daemon --stacktrace
+
+      - name: Portable folder (.zip, no install)
+        run: |
+          ./gradlew :app:createDistributable --no-daemon --stacktrace
+          cd app/build/compose/binaries/main/app
+          7z a -tzip "$GITHUB_WORKSPACE/windows/Orpheon-Windows-portable.zip" Orpheon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Orpheon-Windows
+          if-no-files-found: error
+          path: |
+            windows/app/build/compose/binaries/main/msi/*.msi
+            windows/app/build/compose/binaries/main/exe/*.exe
+            windows/Orpheon-Windows-portable.zip
+
+      - name: Publish on the release
+        if: startsWith(github.ref, 'refs/tags/windows-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            windows/app/build/compose/binaries/main/msi/*.msi
+            windows/app/build/compose/binaries/main/exe/*.exe
+            windows/Orpheon-Windows-portable.zip
