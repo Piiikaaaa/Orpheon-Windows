@@ -41,7 +41,7 @@ jobs:
           cd app/build/compose/binaries/main/app
           7z a -tzip "$GITHUB_WORKSPACE/windows/Orpheon-Windows-portable.zip" Orpheon
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Orpheon-Windows
           if-no-files-found: error
