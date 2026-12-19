@@ -29,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.orpheon.desktop.AppState
+import app.orpheon.desktop.dataFolder
 
 private val PROVIDER_NAMES = mapOf(
     "deezer" to "Deezer",

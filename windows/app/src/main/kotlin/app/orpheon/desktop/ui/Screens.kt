@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import app.myspoti.api.Album
 import app.myspoti.api.Artist
 import app.myspoti.api.ArtistPage
+import app.myspoti.api.TopTrack
 import app.myspoti.api.Track
 import app.orpheon.desktop.AppState
 import app.orpheon.desktop.Route
@@ -285,7 +286,7 @@ fun ArtistScreen(app: AppState, uri: String) {
             val artist = chain.artist(uri)
             ArtistPage(
                 artist, null, emptyList(),
-                runCatching { chain.artistTopTracks(uri) }.getOrDefault(emptyList()).map { app.myspoti.api.TopTrack(it, null) },
+                runCatching { chain.artistTopTracks(uri) }.getOrDefault(emptyList()).map { TopTrack(it, null) },
                 runCatching { chain.discography(uri, 0, 30).items }.getOrDefault(emptyList()),
                 emptyList(), runCatching { chain.relatedArtists(uri) }.getOrDefault(emptyList()),
             )

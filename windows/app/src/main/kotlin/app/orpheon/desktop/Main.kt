@@ -65,8 +65,8 @@ fun main() {
                 if (e.type != KeyEventType.KeyDown) return@Window false
                 when {
                     e.key == Key.MediaPlayPause -> { app.player.toggle(); true }
-                    e.key == Key.MediaNextTrack -> { app.player.next(); true }
-                    e.key == Key.MediaPreviousTrack -> { app.player.previous(); true }
+                    e.key == Key.MediaNext -> { app.player.next(); true }
+                    e.key == Key.MediaPrevious -> { app.player.previous(); true }
                     e.isCtrlPressed && e.key == Key.DirectionRight -> { app.player.next(); true }
                     e.isCtrlPressed && e.key == Key.DirectionLeft -> { app.player.previous(); true }
                     e.isCtrlPressed && e.key == Key.P -> { app.player.toggle(); true }
