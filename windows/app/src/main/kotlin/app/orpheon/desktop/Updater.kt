@@ -21,6 +21,8 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+private class NoReleases : Exception("no release published")
+
 /** A newer version of the app, found on the releases page. */
 data class AppUpdate(val version: String, val notes: String, val page: String, val msiUrl: String?, val sha256: String?)
 
@@ -69,6 +71,9 @@ class Updater(private val http: OkHttpClient, private val scope: CoroutineScope,
                     available = null
                     if (manual) status = "You have the latest version ($APP_VERSION)."
                 }
+            } catch (e: NoReleases) {
+                available = null
+                if (manual) status = "No published version yet: you have the latest ($APP_VERSION)."
             } catch (e: Throwable) {
                 if (manual) status = "Could not look for updates: ${e.message}"
             } finally { checking = false }
@@ -77,6 +82,7 @@ class Updater(private val http: OkHttpClient, private val scope: CoroutineScope,
 
     private fun get(url: String): okhttp3.Response {
         val r = http.newCall(Request.Builder().url(url).header("User-Agent", "Orpheon-Desktop").header("Accept", "application/vnd.github+json").build()).execute()
+        if (r.code == 404 && url == LATEST) { r.close(); throw NoReleases() }
         if (!r.isSuccessful) { r.close(); throw IllegalStateException("HTTP ${r.code}") }
         return r
     }
