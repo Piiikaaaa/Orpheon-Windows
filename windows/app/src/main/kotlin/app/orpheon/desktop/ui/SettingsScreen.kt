@@ -94,6 +94,7 @@ fun SettingsScreen(app: AppState) {
 
         SectionTitle("Updates")
         SwitchRow("Update automatically", "Looks for a new version when Orpheon starts (and every few hours), downloads it in the background and asks before installing.", s.autoUpdate) { v -> app.settings.update { it.copy(autoUpdate = v) } }
+        SwitchRow("Update extensions automatically", "Installed extensions are updated in the background. One that asks for more than before (a new permission or address) waits for your review in the Store.", s.autoUpdateExtensions) { v -> app.settings.update { it.copy(autoUpdateExtensions = v) } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedButton(onClick = { app.updater.check(manual = true) }, enabled = !app.updater.checking) { Text("Check now") }
             if (app.updater.downloaded != null) Button(onClick = { app.updater.installNow() }) { Text("Install ${app.updater.available?.version} and restart") }

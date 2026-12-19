@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
@@ -55,6 +56,20 @@ class AppState {
     val catalogs = Catalogs(http) { settings.state.value }
     private val lyrics = LyricsService(extensions, http)
     val player = PlayerController(scope, settings, library, extensions, catalogs, lyrics)
+    init {
+        scope.launch {
+            delay(15_000)
+            while (true) {
+                if (settings.state.value.autoUpdateExtensions) {
+                    runCatching { extensions.autoUpdate() }.getOrNull()?.let { r ->
+                        if (r.updated.isNotEmpty()) toast = "Extensions updated: ${r.updated.joinToString()}"
+                        else if (r.needsReview.isNotEmpty()) toast = "Extension update needs your review: ${r.needsReview.joinToString()} (Extensions → Store)"
+                    }
+                }
+                delay(6 * 3600 * 1000L)
+            }
+        }
+    }
     val updater = Updater(http, scope, { settings.state.value.autoUpdate }, { shutdown() })
 
     // ---- navigation ----------------------------------------------------------------------------------------

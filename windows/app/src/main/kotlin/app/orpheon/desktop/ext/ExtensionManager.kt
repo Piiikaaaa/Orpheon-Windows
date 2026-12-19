@@ -19,6 +19,7 @@ import app.myspoti.extensions.Host
 import app.myspoti.extensions.LyricsResult
 import app.myspoti.extensions.Manifest
 import app.myspoti.extensions.Storage
+import app.orpheon.desktop.APP_VERSION
 import app.orpheon.desktop.core.Song
 import app.orpheon.desktop.data.AppDirs
 import app.orpheon.desktop.data.AppJson
@@ -261,6 +262,38 @@ class ExtensionManager(
         }
         index.blocks(entry.id, sha)?.let { throw ExtensionException("blocked by the store: ${it.reason.ifBlank { "no reason given" }}") }
         return bytes
+    }
+
+    /** What one round of automatic updating did. */
+    data class AutoUpdateResult(val updated: List<String>, val needsReview: List<String>)
+
+    /**
+     * Updates the installed extensions that have a newer, compatible version in the store. An update that asks for
+     * anything more than the installed version (a new action, a new network host) is NOT installed: the user reviews
+     * it in the Store. An extension the user turned off stays off.
+     */
+    suspend fun autoUpdate(): AutoUpdateResult {
+        val index = storeIndex()
+        val updated = mutableListOf<String>()
+        val review = mutableListOf<String>()
+        for (have in _installed.value.toList()) {
+            val entry = index.extensions.firstOrNull { it.id == have.manifest.id } ?: continue
+            if (!entry.compatible(APP_VERSION) || entry.versionCode <= have.manifest.versionCode) continue
+            try {
+                val zip = fetchEntry(index, entry)
+                val next = preview(zip).manifest
+                if (next.versionCode <= have.manifest.versionCode) continue
+                val before = have.manifest.declared()
+                val more = next.declared().any { n -> before.firstOrNull { it.name == n.name }?.let { o -> !o.hosts.containsAll(n.hosts) } != false }
+                if (more) { review += next.name; continue }
+                install(zip)
+                if (!have.enabled) setEnabled(have.manifest.id, false)
+                updated += next.name
+            } catch (e: Throwable) {
+                host.log(have.manifest.id, "automatic update failed: ${e.message}")
+            }
+        }
+        return AutoUpdateResult(updated, review)
     }
 
     private fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

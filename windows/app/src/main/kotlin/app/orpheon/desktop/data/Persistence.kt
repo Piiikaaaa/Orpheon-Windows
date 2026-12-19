@@ -70,6 +70,8 @@ data class Settings(
     val showLyricsPreview: Boolean = true,
     /** Look for new versions of the app and download them in the background. */
     val autoUpdate: Boolean = true,
+    /** Update the installed extensions in the background (never one that asks for more than before). */
+    val autoUpdateExtensions: Boolean = true,
 )
 
 class SettingsStore(private val file: JsonFile<Settings>) {
