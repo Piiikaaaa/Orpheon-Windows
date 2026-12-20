@@ -79,15 +79,34 @@ class AppState {
 
     val route: Route get() = stack.last()
 
+    /** Pages the user went back from, so the forward arrow can return to them. */
+    var forwardStack by mutableStateOf<List<Route>>(emptyList())
+        private set
+
     /** Top-level places replace the whole stack; pages (an album, an artist) are added to it. */
     fun go(r: Route) {
+        if (r == route && (r !is Route.Album && r !is Route.Artist && r !is Route.Playlist)) { nowPlayingOpen = false; return }
         stack = if (r is Route.Album || r is Route.Artist || r is Route.Playlist) stack + r else listOf(r)
+        forwardStack = emptyList()
         nowPlayingOpen = false
     }
 
-    fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
+    fun back() { if (stack.size > 1) { forwardStack = forwardStack + stack.last(); stack = stack.dropLast(1) } }
+
+    fun forward() { if (forwardStack.isNotEmpty()) { stack = stack + forwardStack.last(); forwardStack = forwardStack.dropLast(1) } }
 
     val canGoBack: Boolean get() = stack.size > 1
+
+    val canGoForward: Boolean get() = forwardStack.isNotEmpty()
+
+    /** The text of the search box in the top bar (the Search page shows its results). */
+    var searchText by mutableStateOf("")
+
+    /** The right-hand "Now playing" panel. */
+    var rightPanelOpen by mutableStateOf(true)
+
+    /** Which list the Library page opens on (0 liked, 1 playlists, 2 this computer, 3 history). */
+    var libraryTab by mutableStateOf(0)
 
     var nowPlayingOpen by mutableStateOf(false)
 

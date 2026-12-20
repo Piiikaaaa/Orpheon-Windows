@@ -77,7 +77,7 @@ fun ExtensionsScreen(app: AppState) {
         Spacer(Modifier.height(24.dp))
         Title("Extensions")
         Dim("Extensions give Orpheon its sound and more: audio sources, lyrics, scrobbling. You choose them, and each shows what it asks before it is installed.", maxLines = 3)
-        TabRow(tab, Modifier.padding(top = 12.dp), containerColor = Palette.Background) {
+        TabRow(tab, Modifier.padding(top = 12.dp), containerColor = androidx.compose.ui.graphics.Color.Transparent) {
             listOf("Installed", "Store", "Install from…").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
         }
         when (tab) {

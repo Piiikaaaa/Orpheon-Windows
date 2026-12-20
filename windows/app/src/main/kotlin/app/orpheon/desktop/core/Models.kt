@@ -68,7 +68,14 @@ fun Album.toCard() = Card(uri, name, artists.joinToString(", ") { it.name } + (r
 fun Artist.toCard() = Card(uri, name, "Artist", images.best(300)?.url, round = true)
 
 @Serializable
-data class LocalPlaylist(val id: String, val name: String, val songs: List<Song> = emptyList())
+data class LocalPlaylist(
+    val id: String,
+    val name: String,
+    val songs: List<Song> = emptyList(),
+    val description: String = "",
+    /** A picture the user chose (a file on this computer, as `localcover:` would not do: see [ImageLoader]); null: the first song's cover. */
+    val coverFile: String? = null,
+)
 
 /** One line of lyrics; [timeMs] is 0 for every line of unsynced text. */
 data class LyricLine(val timeMs: Long, val text: String, val translation: String? = null)

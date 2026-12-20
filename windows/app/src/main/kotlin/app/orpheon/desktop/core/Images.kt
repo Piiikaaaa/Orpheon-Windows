@@ -23,7 +23,11 @@ class ImageLoader(private val http: OkHttpClient) {
         synchronized(memory) { memory[url] }?.let { return it }
         val bitmap = withContext(Dispatchers.IO) {
             runCatching {
-                val bytes = if (url.startsWith("localcover:")) localArtwork(url.removePrefix("localcover:")) else remote(url)
+                val bytes = when {
+                    url.startsWith("localcover:") -> localArtwork(url.removePrefix("localcover:"))
+                    url.startsWith("file:") -> File(url.removePrefix("file:")).takeIf { it.isFile }?.readBytes()
+                    else -> remote(url)
+                }
                 bytes?.let { Image.makeFromEncoded(it).toComposeImageBitmap() }
             }.getOrNull()
         }

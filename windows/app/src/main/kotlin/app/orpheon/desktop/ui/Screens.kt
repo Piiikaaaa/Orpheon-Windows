@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -36,6 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.myspoti.api.Album
@@ -116,6 +120,38 @@ fun PlaylistPicker(app: AppState, songs: List<Song>, onClose: () -> Unit) {
     )
 }
 
+private fun greeting(): String = when (java.time.LocalTime.now().hour) {
+    in 5..11 -> "Good morning"
+    in 12..19 -> "Good afternoon"
+    else -> "Good evening"
+}
+
+/** Spotify's grid of shortcuts: liked songs and the playlists, two by two. */
+@Composable
+private fun QuickAccess(app: AppState) {
+    val data by app.library.state.collectAsState()
+    data class Tile(val title: String, val cover: String?, val liked: Boolean, val id: String?)
+    val tiles = listOf(Tile("Liked songs", null, true, null)) + data.playlists.take(7).map { Tile(it.name, it.coverUrl(), false, it.id) }
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        tiles.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { t ->
+                    Row(
+                        Modifier.weight(1f).height(56.dp).rowHover(RoundedCornerShape(6.dp)).background(Color(0x22FFFFFF))
+                            .clickable { if (t.id != null) app.go(Route.Playlist(t.id)) else { app.libraryTab = 0; app.go(Route.Library) } },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (t.liked) Box(Modifier.size(56.dp).background(Brush.linearGradient(listOf(Color(0xFF4500F5), Color(0xFF9A8CF5)))), contentAlignment = Alignment.Center) { Icon(Ic.HEART_FILLED, Color.White, 22.dp) }
+                        else Cover(app, t.cover, 56.dp)
+                        Text(t.title, Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
 // ---- Home ------------------------------------------------------------------------------------------------
 
 @Composable
@@ -124,7 +160,8 @@ fun HomeScreen(app: AppState) {
     val installed by app.extensions.installed.collectAsState()
     val hasAudio = installed.any { it.enabled && it.providesAudio }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-        item { Spacer(Modifier.height(24.dp)); Title("Good to see you") }
+        item { Spacer(Modifier.height(24.dp)); Title(greeting()) }
+        item { QuickAccess(app) }
         if (!hasAudio) item {
             Column(Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(12.dp)).background(Palette.SurfaceHigh).padding(18.dp)) {
                 Text("One step before the music", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
@@ -168,7 +205,7 @@ private class Found(val tracks: List<Track>, val albums: List<Album>, val artist
 @Composable
 fun SearchScreen(app: AppState) {
     val data by app.library.state.collectAsState()
-    var query by remember { mutableStateOf("") }
+    val query = app.searchText
     var submitted by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf(0) }
     // Typing waits a moment before it searches.
@@ -179,15 +216,11 @@ fun SearchScreen(app: AppState) {
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Spacer(Modifier.height(24.dp))
-        OutlinedTextField(
-            query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Songs, albums, artists") },
-            trailingIcon = { if (query.isNotEmpty()) TextButton(onClick = { query = "" }) { Text("✕") } },
-        )
         if (submitted.length < 2) {
+            if (data.recentSearches.isEmpty()) Empty("Type in the search box at the top: songs, albums or artists.")
             if (data.recentSearches.isNotEmpty()) {
                 SectionTitle("Recent searches")
-                data.recentSearches.forEach { q -> Text(q, Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { query = q }.padding(10.dp)) }
+                data.recentSearches.forEach { q -> Text(q, Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { app.searchText = q }.padding(10.dp)) }
                 TextButton(onClick = { app.library.clearSearches() }) { Text("Clear") }
             }
             return@Column
@@ -200,7 +233,7 @@ fun SearchScreen(app: AppState) {
                 runCatching { chain.artists(submitted, 0, 20).items }.getOrDefault(emptyList()),
             )
         }
-        TabRow(tab, Modifier.padding(top = 12.dp), containerColor = Palette.Background) {
+        TabRow(tab, Modifier.padding(top = 12.dp), containerColor = androidx.compose.ui.graphics.Color.Transparent) {
             listOf("Songs", "Albums", "Artists").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
         }
         LoadView(result) { f ->
@@ -235,8 +268,8 @@ fun AlbumGrid(app: AppState, cards: List<Card>, onClick: (Card) -> Unit) {
 
 @Composable
 fun BackBar(app: AppState) {
-    if (app.canGoBack) TextButton(onClick = { app.back() }, modifier = Modifier.padding(top = 12.dp)) { Text("← Back") }
-    else Spacer(Modifier.height(24.dp))
+    // The back arrow lives in the top bar now.
+    Spacer(Modifier.height(24.dp))
 }
 
 @Composable

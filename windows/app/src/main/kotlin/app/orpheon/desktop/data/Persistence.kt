@@ -119,6 +119,16 @@ class Library(private val file: JsonFile<LibraryData>) {
         d.copy(playlists = d.playlists.map { if (it.id == id) it.copy(name = name.trim().ifBlank { it.name }) else it })
     }
 
+    /** The name, description and picture of a playlist (a null [coverFile] keeps the current one; "" removes it). */
+    fun editPlaylist(id: String, name: String, description: String, coverFile: String?) = change { d ->
+        d.copy(playlists = d.playlists.map {
+            if (it.id != id) it else it.copy(
+                name = name.trim().ifBlank { it.name }, description = description.trim(),
+                coverFile = when (coverFile) { null -> it.coverFile; "" -> null; else -> coverFile },
+            )
+        })
+    }
+
     fun deletePlaylist(id: String) = change { d -> d.copy(playlists = d.playlists.filterNot { it.id == id }) }
 
     fun addToPlaylist(id: String, songs: List<Song>) = change { d ->
