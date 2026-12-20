@@ -2,11 +2,9 @@
 # as a GitHub release (the app's update check reads those releases).
 name: Android
 
+# In this Windows fork it only runs by hand (Actions > Android > Run workflow): the Windows build has its own workflow.
 on:
-  push:
-    branches: [master, main]
-    tags: ["v*"]
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
