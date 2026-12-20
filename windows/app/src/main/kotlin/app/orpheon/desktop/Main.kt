@@ -46,12 +46,12 @@ fun main() {
             tooltip = ui.song?.let { "${it.title} · ${it.artist}" } ?: "Orpheon",
             onAction = { visible = true },
             menu = {
-                Item("Open Orpheon", onClick = { visible = true })
-                Item(if (ui.playing) "Pause" else "Play", onClick = { app.player.toggle() })
-                Item("Next", onClick = { app.player.next() })
-                Item("Previous", onClick = { app.player.previous() })
+                Item("Abrir Orpheon", onClick = { visible = true })
+                Item(if (ui.playing) "Pausa" else "Reproducir", onClick = { app.player.toggle() })
+                Item("Siguiente", onClick = { app.player.next() })
+                Item("Anterior", onClick = { app.player.previous() })
                 Separator()
-                Item("Quit", onClick = ::quit)
+                Item("Salir", onClick = ::quit)
             },
         )
 

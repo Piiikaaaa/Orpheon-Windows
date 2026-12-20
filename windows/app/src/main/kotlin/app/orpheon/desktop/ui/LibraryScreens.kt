@@ -72,7 +72,7 @@ suspend fun chooseImage(title: String): File? = withContext(Dispatchers.IO) {
     javax.swing.SwingUtilities.invokeAndWait {
         val chooser = JFileChooser().apply {
             dialogTitle = title
-            fileFilter = javax.swing.filechooser.FileNameExtensionFilter("Pictures", "png", "jpg", "jpeg", "webp", "bmp")
+            fileFilter = javax.swing.filechooser.FileNameExtensionFilter("Imágenes", "png", "jpg", "jpeg", "webp", "bmp")
         }
         if (chooser.showOpenDialog(null) == JFileChooser.APPROVE_OPTION) chosen = chooser.selectedFile
     }
@@ -95,10 +95,10 @@ suspend fun chooseFile(title: String, extension: String): File? = withContext(Di
 @Composable
 fun LibraryScreen(app: AppState) {
     var tab by remember(app.libraryTab) { mutableStateOf(app.libraryTab) }
-    val tabs = listOf("Liked songs", "Playlists", "On this computer", "History")
+    val tabs = listOf("Canciones que te gustan", "Listas", "En este equipo", "Historial")
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Spacer(Modifier.height(24.dp))
-        Title("Your library")
+        Title("Tu biblioteca")
         TabRow(tab, Modifier.padding(top = 12.dp), containerColor = androidx.compose.ui.graphics.Color.Transparent) {
             tabs.forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
         }
@@ -127,15 +127,15 @@ private fun SongList(app: AppState, songs: List<Song>, empty: String, extraMenu:
 @Composable
 private fun LikedTab(app: AppState) {
     val data by app.library.state.collectAsState()
-    SongList(app, data.liked, "Tap the ♡ of a song and it will be here.")
+    SongList(app, data.liked, "Pulsa el ♡ de una canción y aparecerá aquí.")
 }
 
 @Composable
 private fun HistoryTab(app: AppState) {
     val data by app.library.state.collectAsState()
     Column(Modifier.fillMaxSize()) {
-        if (data.history.isNotEmpty()) TextButton(onClick = { app.library.clearHistory() }, modifier = Modifier.padding(top = 8.dp)) { Text("Clear history") }
-        SongList(app, data.history, "Nothing played yet.")
+        if (data.history.isNotEmpty()) TextButton(onClick = { app.library.clearHistory() }, modifier = Modifier.padding(top = 8.dp)) { Text("Borrar historial") }
+        SongList(app, data.history, "Aún no has reproducido nada.")
     }
 }
 
@@ -145,16 +145,16 @@ private fun PlaylistsTab(app: AppState) {
     var creating by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize()) {
-        Button(onClick = { creating = true }, modifier = Modifier.padding(vertical = 14.dp)) { Text("＋  New playlist") }
-        if (data.playlists.isEmpty()) Empty("No playlists yet.")
-        else CardGridPlaylists(app, data.playlists.map { Card(it.id, it.name, "${it.songs.size} songs", it.songs.firstOrNull()?.cover) })
+        Button(onClick = { creating = true }, modifier = Modifier.padding(vertical = 14.dp)) { Text("＋  Nueva lista") }
+        if (data.playlists.isEmpty()) Empty("Aún no tienes listas.")
+        else CardGridPlaylists(app, data.playlists.map { Card(it.id, it.name, "${it.songs.size} canciones", it.songs.firstOrNull()?.cover) })
     }
     if (creating) AlertDialog(
         onDismissRequest = { creating = false },
-        title = { Text("New playlist") },
-        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }) },
-        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { app.library.createPlaylist(name); name = ""; creating = false }) { Text("Create") } },
-        dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancel") } },
+        title = { Text("Nueva lista") },
+        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Nombre") }) },
+        confirmButton = { TextButton(enabled = name.isNotBlank(), onClick = { app.library.createPlaylist(name); name = ""; creating = false }) { Text("Crear") } },
+        dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancelar") } },
     )
 }
 
@@ -171,13 +171,13 @@ private fun LocalTab(app: AppState) {
         Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = {
                 scope.launch {
-                    val folder = chooseFolder("Choose a folder of music") ?: return@launch
+                    val folder = chooseFolder("Elige una carpeta de música") ?: return@launch
                     app.settings.update { s -> s.copy(localFolders = (s.localFolders + folder.absolutePath).distinct()) }
                     app.local.scan(app.settings.state.value.localFolders)
                 }
-            }) { Text("＋  Add a folder") }
-            OutlinedButton(onClick = { scope.launch { app.local.scan(settings.localFolders) } }, enabled = !scanning) { Text(if (scanning) "Reading…" else "Scan again") }
-            Dim("${songs.size} songs")
+            }) { Text("＋  Añadir una carpeta") }
+            OutlinedButton(onClick = { scope.launch { app.local.scan(settings.localFolders) } }, enabled = !scanning) { Text(if (scanning) "Leyendo…" else "Volver a leer") }
+            Dim("${songs.size} canciones")
         }
         settings.localFolders.forEach { f ->
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -185,11 +185,11 @@ private fun LocalTab(app: AppState) {
                 TextButton(onClick = {
                     app.settings.update { s -> s.copy(localFolders = s.localFolders - f) }
                     scope.launch { app.local.scan(app.settings.state.value.localFolders) }
-                }) { Text("Remove") }
+                }) { Text("Quitar") }
             }
         }
         Spacer(Modifier.height(6.dp))
-        SongList(app, songs, if (settings.localFolders.isEmpty()) "Add a folder: its songs play without any extension." else "No music files found in these folders.")
+        SongList(app, songs, if (settings.localFolders.isEmpty()) "Añade una carpeta: sus canciones suenan sin ninguna extensión." else "No se encontraron archivos de música en estas carpetas.")
     }
 }
 
@@ -202,7 +202,7 @@ fun PlaylistScreen(app: AppState, id: String) {
     var confirmDelete by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     if (playlist == null) {
-        Column(Modifier.fillMaxSize().padding(28.dp)) { Empty("This playlist does not exist any more.") }
+        Column(Modifier.fillMaxSize().padding(28.dp)) { Empty("Esta lista ya no existe.") }
         return
     }
     val playing = app.player.ui.collectAsState().value.song?.uri
@@ -215,10 +215,10 @@ fun PlaylistScreen(app: AppState, id: String) {
                 Box(Modifier.clickable { editing = true }) { Cover(app, playlist.coverUrl(), 200.dp) }
                 Spacer(Modifier.width(22.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Playlist", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Lista", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Text(playlist.name, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, lineHeight = 54.sp)
                     if (playlist.description.isNotBlank()) Dim(playlist.description, Modifier.padding(top = 6.dp), maxLines = 2)
-                    Dim("${songs.size} songs" + if (minutes > 0) " · $minutes min" else "", Modifier.padding(top = 6.dp))
+                    Dim("${songs.size} canciones" + if (minutes > 0) " · $minutes min" else "", Modifier.padding(top = 6.dp))
                 }
             }
             Row(Modifier.padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -227,36 +227,36 @@ fun PlaylistScreen(app: AppState, id: String) {
                 Row(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.SurfaceHigh).clickable { adding = true }.padding(horizontal = 16.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                ) { Icon(Ic.PLUS, Palette.Text, 14.dp); Spacer(Modifier.width(8.dp)); Text("Add songs", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
+                ) { Icon(Ic.PLUS, Palette.Text, 14.dp); Spacer(Modifier.width(8.dp)); Text("Añadir canciones", fontWeight = FontWeight.SemiBold, fontSize = 14.sp) }
                 Box {
                     IconBtn(Ic.MORE, { menu = true }, size = 24.dp)
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem(text = { Text("Edit name, description and picture") }, onClick = { menu = false; editing = true })
-                        DropdownMenuItem(text = { Text("Delete playlist") }, onClick = { menu = false; confirmDelete = true })
+                        DropdownMenuItem(text = { Text("Editar nombre, descripción e imagen") }, onClick = { menu = false; editing = true })
+                        DropdownMenuItem(text = { Text("Eliminar lista") }, onClick = { menu = false; confirmDelete = true })
                     }
                 }
             }
             if (songs.isNotEmpty()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp)) {
                     Dim("#", Modifier.width(36.dp)); Spacer(Modifier.width(54.dp))
-                    Dim("Title", Modifier.weight(1.4f)); Dim("Album", Modifier.weight(1f).padding(horizontal = 8.dp))
-                    Spacer(Modifier.width(40.dp)); Dim("Time", Modifier.width(52.dp)); Spacer(Modifier.width(40.dp))
+                    Dim("Título", Modifier.weight(1.4f)); Dim("Álbum", Modifier.weight(1f).padding(horizontal = 8.dp))
+                    Spacer(Modifier.width(40.dp)); Dim("Duración", Modifier.width(52.dp)); Spacer(Modifier.width(40.dp))
                 }
                 androidx.compose.material3.HorizontalDivider(color = Palette.SurfaceHigh)
             }
         }
         itemsIndexed(songs, key = { i, s -> "$i${s.uri}" }) { i, s ->
             SongRow(app, s, index = i, playing = playing == s.uri, onPlay = { app.player.play(songs, i) }) { close ->
-                DropdownMenuItem(text = { Text("Move up") }, enabled = i > 0, onClick = { app.library.moveInPlaylist(id, i, i - 1); close() })
-                DropdownMenuItem(text = { Text("Move down") }, enabled = i < songs.lastIndex, onClick = { app.library.moveInPlaylist(id, i, i + 1); close() })
-                DropdownMenuItem(text = { Text("Remove from this playlist") }, onClick = { app.library.removeFromPlaylist(id, s.uri); close() })
+                DropdownMenuItem(text = { Text("Subir") }, enabled = i > 0, onClick = { app.library.moveInPlaylist(id, i, i - 1); close() })
+                DropdownMenuItem(text = { Text("Bajar") }, enabled = i < songs.lastIndex, onClick = { app.library.moveInPlaylist(id, i, i + 1); close() })
+                DropdownMenuItem(text = { Text("Quitar de esta lista") }, onClick = { app.library.removeFromPlaylist(id, s.uri); close() })
             }
         }
         if (songs.isEmpty()) item {
             Column(Modifier.fillMaxWidth().padding(vertical = 40.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Let's find something for your playlist", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-                Dim("Search songs here, or use “Add to a playlist…” in the ⋯ menu of any song.", Modifier.padding(top = 6.dp), maxLines = 2)
-                Button(onClick = { adding = true }, modifier = Modifier.padding(top = 16.dp)) { Text("Add songs") }
+                Text("Busquemos algo para tu lista", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Dim("Busca canciones aquí, o usa «Añadir a una lista…» en el menú ⋯ de cualquier canción.", Modifier.padding(top = 6.dp), maxLines = 2)
+                Button(onClick = { adding = true }, modifier = Modifier.padding(top = 16.dp)) { Text("Añadir canciones") }
             }
         }
         item { Spacer(Modifier.height(32.dp)) }
@@ -265,10 +265,10 @@ fun PlaylistScreen(app: AppState, id: String) {
     if (adding) AddSongsDialog(app, playlist) { adding = false }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete this playlist?") },
-        text = { Text("The songs stay where they are; only the list goes.") },
-        confirmButton = { TextButton(onClick = { app.library.deletePlaylist(id); confirmDelete = false; app.go(Route.Home) }) { Text("Delete") } },
-        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        title = { Text("¿Eliminar esta lista?") },
+        text = { Text("Las canciones se quedan donde están; solo se borra la lista.") },
+        confirmButton = { TextButton(onClick = { app.library.deletePlaylist(id); confirmDelete = false; app.go(Route.Home) }) { Text("Eliminar") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") } },
     )
 }
 
@@ -281,24 +281,24 @@ private fun EditPlaylistDialog(app: AppState, playlist: LocalPlaylist, onClose: 
     val scope = rememberCoroutineScope()
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Edit playlist") },
+        title = { Text("Editar lista") },
         text = {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Cover(app, when (cover) { null -> playlist.coverUrl(); "" -> playlist.songs.firstOrNull()?.cover; else -> "file:$cover" }, 140.dp)
                     TextButton(onClick = {
-                        scope.launch { chooseImage("Choose a picture")?.let { cover = it.absolutePath } }
-                    }) { Text("Choose picture") }
-                    TextButton(onClick = { cover = "" }) { Text("Remove picture") }
+                        scope.launch { chooseImage("Elige una imagen")?.let { cover = it.absolutePath } }
+                    }) { Text("Elegir imagen") }
+                    TextButton(onClick = { cover = "" }) { Text("Quitar imagen") }
                 }
                 Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(description, { description = it }, maxLines = 4, label = { Text("Description") }, modifier = Modifier.fillMaxWidth().height(130.dp))
+                    OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Nombre") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(description, { description = it }, maxLines = 4, label = { Text("Descripción") }, modifier = Modifier.fillMaxWidth().height(130.dp))
                 }
             }
         },
-        confirmButton = { TextButton(onClick = { app.library.editPlaylist(playlist.id, name, description, cover); onClose() }) { Text("Save") } },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { app.library.editPlaylist(playlist.id, name, description, cover); onClose() }) { Text("Guardar") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
     )
 }
 
@@ -325,13 +325,13 @@ private fun AddSongsDialog(app: AppState, playlist: LocalPlaylist, onClose: () -
     }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Add songs to ${current.name}") },
+        title = { Text("Añadir canciones a ${current.name}") },
         text = {
             Column(Modifier.width(520.dp)) {
-                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Search songs") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(query, { query = it }, singleLine = true, placeholder = { Text("Buscar canciones") }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(8.dp))
                 Box(Modifier.height(340.dp).fillMaxWidth()) {
-                    if (results.isEmpty()) Empty(if (loading) "Searching…" else "Type a song or an artist.")
+                    if (results.isEmpty()) Empty(if (loading) "Buscando…" else "Escribe una canción o un artista.")
                     LazyColumn(Modifier.fillMaxSize()) {
                         itemsIndexed(results, key = { i, s -> "$i${s.uri}" }) { _, s ->
                             val added = current.songs.any { it.uri == s.uri }
@@ -342,14 +342,14 @@ private fun AddSongsDialog(app: AppState, playlist: LocalPlaylist, onClose: () -
                                     Text(s.title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, fontSize = 14.sp)
                                     Dim(s.subtitle)
                                 }
-                                OutlinedButton(onClick = { app.library.addToPlaylist(current.id, listOf(s)) }, enabled = !added) { Text(if (added) "Added" else "Add") }
+                                OutlinedButton(onClick = { app.library.addToPlaylist(current.id, listOf(s)) }, enabled = !added) { Text(if (added) "Añadida" else "Añadir") }
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onClose) { Text("Hecho") } },
     )
 }
 
@@ -357,29 +357,29 @@ private fun AddSongsDialog(app: AppState, playlist: LocalPlaylist, onClose: () -
 fun QueueScreen(app: AppState) {
     val ui by app.player.ui.collectAsState()
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-        item { Spacer(Modifier.height(24.dp)); Title("Queue") }
+        item { Spacer(Modifier.height(24.dp)); Title("Cola") }
         ui.song?.let { s ->
-            item { SectionTitle("Now playing") }
+            item { SectionTitle("Reproduciendo") }
             item { SongRow(app, s, playing = true, onPlay = { app.player.toggle() }) }
         }
         if (ui.queued.isNotEmpty()) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle("Next in queue", Modifier.weight(1f))
-                    TextButton(onClick = { app.player.clearQueued() }) { Text("Clear") }
+                    SectionTitle("A continuación en la cola", Modifier.weight(1f))
+                    TextButton(onClick = { app.player.clearQueued() }) { Text("Borrar") }
                 }
             }
             itemsIndexed(ui.queued) { i, s ->
                 SongRow(app, s, onPlay = { app.player.jumpToQueued(i) }) { close ->
-                    DropdownMenuItem(text = { Text("Remove from queue") }, onClick = { app.player.removeQueued(i); close() })
+                    DropdownMenuItem(text = { Text("Quitar de la cola") }, onClick = { app.player.removeQueued(i); close() })
                 }
             }
         }
         if (ui.upcoming.isNotEmpty()) {
-            item { SectionTitle(if (ui.shuffle) "Next (shuffled)" else "Next") }
+            item { SectionTitle(if (ui.shuffle) "A continuación (aleatorio)" else "Siguiente") }
             itemsIndexed(ui.upcoming) { _, s -> SongRow(app, s, onPlay = { app.player.jumpToUpcoming(s) }) }
         }
-        if (ui.song == null) item { Empty("Nothing is playing.") }
+        if (ui.song == null) item { Empty("No suena nada.") }
         item { Spacer(Modifier.height(24.dp)) }
     }
 }

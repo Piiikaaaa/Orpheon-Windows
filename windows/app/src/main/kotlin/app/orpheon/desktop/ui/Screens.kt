@@ -84,7 +84,7 @@ fun <T> rememberLoad(key: Any?, block: suspend () -> T): Load<T> {
 fun <T> LoadView(state: Load<T>, content: @Composable (T) -> Unit) {
     when (state) {
         is Load.Loading -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        is Load.Failed -> Empty("Could not load: ${state.message}")
+        is Load.Failed -> Empty("No se pudo cargar: ${state.message}")
         is Load.Done -> content(state.value)
     }
 }
@@ -96,34 +96,34 @@ fun PlaylistPicker(app: AppState, songs: List<Song>, onClose: () -> Unit) {
     var name by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Add to a playlist") },
+        title = { Text("Añadir a una lista") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 data.playlists.forEach { p ->
                     Text(
                         "${p.name}  ·  ${p.songs.size}",
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable {
-                            app.library.addToPlaylist(p.id, songs); app.say("Added to ${p.name}"); onClose()
+                            app.library.addToPlaylist(p.id, songs); app.say("Añadida a ${p.name}"); onClose()
                         }.padding(10.dp),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(name, { name = it }, label = { Text("New playlist") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(name, { name = it }, label = { Text("Nueva lista") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
-                app.library.createPlaylist(name, songs); app.say("Playlist “${name.trim()}” created"); onClose()
-            }) { Text("Create") }
+                app.library.createPlaylist(name, songs); app.say("Lista «${name.trim()}» creada"); onClose()
+            }) { Text("Crear") }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } },
     )
 }
 
 private fun greeting(): String = when (java.time.LocalTime.now().hour) {
-    in 5..11 -> "Good morning"
-    in 12..19 -> "Good afternoon"
-    else -> "Good evening"
+    in 5..11 -> "Buenos días"
+    in 12..19 -> "Buenas tardes"
+    else -> "Buenas noches"
 }
 
 /** Spotify's grid of shortcuts: liked songs and the playlists, two by two. */
@@ -131,7 +131,7 @@ private fun greeting(): String = when (java.time.LocalTime.now().hour) {
 private fun QuickAccess(app: AppState) {
     val data by app.library.state.collectAsState()
     data class Tile(val title: String, val cover: String?, val liked: Boolean, val id: String?)
-    val tiles = listOf(Tile("Liked songs", null, true, null)) + data.playlists.take(7).map { Tile(it.name, it.coverUrl(), false, it.id) }
+    val tiles = listOf(Tile("Canciones que te gustan", null, true, null)) + data.playlists.take(7).map { Tile(it.name, it.coverUrl(), false, it.id) }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         tiles.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -164,17 +164,17 @@ fun HomeScreen(app: AppState) {
         item { QuickAccess(app) }
         if (!hasAudio) item {
             Column(Modifier.fillMaxWidth().padding(top = 16.dp).clip(RoundedCornerShape(12.dp)).background(Palette.SurfaceHigh).padding(18.dp)) {
-                Text("One step before the music", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                Dim("Orpheon finds songs in public catalogues; the sound comes from audio-source extensions, which you choose. Songs from your own folders play without one.", maxLines = 4)
+                Text("Un paso antes de la música", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                Dim("Orpheon busca canciones en catálogos públicos; el sonido viene de extensiones de fuente de audio, que eliges tú. Las canciones de tus propias carpetas suenan sin ninguna.", maxLines = 4)
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { app.go(Route.Extensions) }) { Text("Open Extensions") }
-                    TextButton(onClick = { app.go(Route.Library) }) { Text("Add music folders") }
+                    Button(onClick = { app.go(Route.Extensions) }) { Text("Abrir Extensiones") }
+                    TextButton(onClick = { app.go(Route.Library) }) { Text("Añadir carpetas de música") }
                 }
             }
         }
         if (data.history.isNotEmpty()) {
-            item { SectionTitle("Recently played") }
+            item { SectionTitle("Reproducido recientemente") }
             item {
                 CardRow(app, data.history.take(20).map { Card(it.uri, it.title, it.artist, it.cover) }) { c ->
                     data.history.firstOrNull { it.uri == c.uri }?.let { app.player.playOne(it) }
@@ -182,17 +182,17 @@ fun HomeScreen(app: AppState) {
             }
         }
         if (data.liked.isNotEmpty()) {
-            item { SectionTitle("Liked songs") }
+            item { SectionTitle("Canciones que te gustan") }
             item { PlayButtons(app, data.liked) }
         }
         if (data.playlists.isNotEmpty()) {
-            item { SectionTitle("Your playlists") }
+            item { SectionTitle("Tus listas") }
             item {
-                CardRow(app, data.playlists.map { Card(it.id, it.name, "${it.songs.size} songs", it.songs.firstOrNull()?.cover) }) { c -> app.go(Route.Playlist(c.uri)) }
+                CardRow(app, data.playlists.map { Card(it.id, it.name, "${it.songs.size} canciones", it.songs.firstOrNull()?.cover) }) { c -> app.go(Route.Playlist(c.uri)) }
             }
         }
         if (data.history.isEmpty() && data.liked.isEmpty() && data.playlists.isEmpty()) {
-            item { Empty("Search for a song, an album or an artist to begin.") }
+            item { Empty("Busca una canción, un álbum o un artista para empezar.") }
         }
         item { Spacer(Modifier.height(24.dp)) }
     }
@@ -217,11 +217,11 @@ fun SearchScreen(app: AppState) {
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Spacer(Modifier.height(24.dp))
         if (submitted.length < 2) {
-            if (data.recentSearches.isEmpty()) Empty("Type in the search box at the top: songs, albums or artists.")
+            if (data.recentSearches.isEmpty()) Empty("Escribe en el buscador de arriba: canciones, álbumes o artistas.")
             if (data.recentSearches.isNotEmpty()) {
-                SectionTitle("Recent searches")
+                SectionTitle("Búsquedas recientes")
                 data.recentSearches.forEach { q -> Text(q, Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable { app.searchText = q }.padding(10.dp)) }
-                TextButton(onClick = { app.library.clearSearches() }) { Text("Clear") }
+                TextButton(onClick = { app.library.clearSearches() }) { Text("Borrar") }
             }
             return@Column
         }
@@ -234,19 +234,19 @@ fun SearchScreen(app: AppState) {
             )
         }
         TabRow(tab, Modifier.padding(top = 12.dp), containerColor = androidx.compose.ui.graphics.Color.Transparent) {
-            listOf("Songs", "Albums", "Artists").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
+            listOf("Canciones", "Álbumes", "Artistas").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
         }
         LoadView(result) { f ->
             when (tab) {
                 0 -> {
                     val songs = f.tracks.map { it.toSong() }
-                    if (songs.isEmpty()) Empty("No songs found")
+                    if (songs.isEmpty()) Empty("No se encontraron canciones")
                     else LazyColumn { itemsIndexed(songs, key = { i, s -> "$i${s.uri}" }) { i, s ->
                         SongRow(app, s, index = i, playing = app.player.ui.collectAsState().value.song?.uri == s.uri, onPlay = { app.player.play(songs, i) })
                     } }
                 }
-                1 -> if (f.albums.isEmpty()) Empty("No albums found") else AlbumGrid(app, f.albums.map { it.toCard() }) { app.go(Route.Album(it.uri)) }
-                else -> if (f.artists.isEmpty()) Empty("No artists found") else AlbumGrid(app, f.artists.map { it.toCard() }) { app.go(Route.Artist(it.uri)) }
+                1 -> if (f.albums.isEmpty()) Empty("No se encontraron álbumes") else AlbumGrid(app, f.albums.map { it.toCard() }) { app.go(Route.Album(it.uri)) }
+                else -> if (f.artists.isEmpty()) Empty("No se encontraron artistas") else AlbumGrid(app, f.artists.map { it.toCard() }) { app.go(Route.Artist(it.uri)) }
             }
         }
     }
@@ -297,7 +297,7 @@ fun AlbumScreen(app: AppState, uri: String) {
                                 Modifier.clickable { album.artists.firstOrNull()?.let { a -> app.go(Route.Artist(a.uri)) } },
                                 color = Palette.Accent,
                             )
-                            Dim(listOfNotNull(album.releaseDate?.take(4), "${album.trackCount} songs", album.label).joinToString(" · "))
+                            Dim(listOfNotNull(album.releaseDate?.take(4), "${album.trackCount} canciones", album.label).joinToString(" · "))
                         }
                     }
                     PlayButtons(app, songs, Modifier.padding(vertical = 18.dp))
@@ -337,27 +337,27 @@ fun ArtistScreen(app: AppState, uri: String) {
                         Spacer(Modifier.width(22.dp))
                         Column {
                             Title(page.artist.name)
-                            page.artist.monthlyListeners?.let { Dim("%,d monthly listeners".format(it)) }
+                            page.artist.monthlyListeners?.let { Dim("%,d oyentes mensuales".format(it)) }
                             PlayButtons(app, songs, Modifier.padding(top = 14.dp))
                         }
                     }
                 }
                 if (songs.isNotEmpty()) {
-                    item { SectionTitle("Popular") }
+                    item { SectionTitle("Populares") }
                     itemsIndexed(songs.take(10), key = { i, s -> "$i${s.uri}" }) { i, s ->
                         SongRow(app, s, index = i, playing = playing == s.uri, onPlay = { app.player.play(songs, i) })
                     }
                 }
                 if (page.popularReleases.isNotEmpty()) {
-                    item { SectionTitle("Albums") }
+                    item { SectionTitle("Álbumes") }
                     item { CardRow(app, page.popularReleases.map { it.toCard() }) { app.go(Route.Album(it.uri)) } }
                 }
                 if (page.related.isNotEmpty()) {
-                    item { SectionTitle("Fans also like") }
+                    item { SectionTitle("A los fans también les gusta") }
                     item { CardRow(app, page.related.map { it.toCard() }) { app.go(Route.Artist(it.uri)) } }
                 }
                 page.biography?.takeIf { it.isNotBlank() }?.let { bio ->
-                    item { SectionTitle("About"); Text(bio.replace(Regex("<[^>]+>"), ""), fontSize = 14.sp, color = Palette.TextDim) }
+                    item { SectionTitle("Acerca de"); Text(bio.replace(Regex("<[^>]+>"), ""), fontSize = 14.sp, color = Palette.TextDim) }
                 }
                 item { Spacer(Modifier.height(24.dp)) }
             }

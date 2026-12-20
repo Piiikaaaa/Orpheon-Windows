@@ -62,8 +62,8 @@ class AppState {
             while (true) {
                 if (settings.state.value.autoUpdateExtensions) {
                     runCatching { extensions.autoUpdate() }.getOrNull()?.let { r ->
-                        if (r.updated.isNotEmpty()) toast = "Extensions updated: ${r.updated.joinToString()}"
-                        else if (r.needsReview.isNotEmpty()) toast = "Extension update needs your review: ${r.needsReview.joinToString()} (Extensions → Store)"
+                        if (r.updated.isNotEmpty()) toast = "Extensiones actualizadas: ${r.updated.joinToString()}"
+                        else if (r.needsReview.isNotEmpty()) toast = "Una actualización de extensión necesita tu revisión: ${r.needsReview.joinToString()} (Extensiones → Tienda)"
                     }
                 }
                 delay(6 * 3600 * 1000L)

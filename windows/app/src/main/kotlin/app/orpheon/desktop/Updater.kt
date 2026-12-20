@@ -57,25 +57,25 @@ class Updater(private val http: OkHttpClient, private val scope: CoroutineScope,
     fun check(manual: Boolean) {
         if (checking) return
         checking = true
-        if (manual) status = "Looking for updates…"
+        if (manual) status = "Buscando actualizaciones…"
         scope.launch {
             try {
                 val found = withContext(Dispatchers.IO) { fetch() }
                 if (found != null && AppVersion.compare(found.version, APP_VERSION) > 0) {
                     if (available?.version != found.version) downloaded = null
                     available = found
-                    status = "Version ${found.version} is available."
+                    status = "La versión ${found.version} está disponible."
                     prompt = true
                     if (found.msiUrl != null && downloaded == null) download(found)
                 } else {
                     available = null
-                    if (manual) status = "You have the latest version ($APP_VERSION)."
+                    if (manual) status = "Tienes la última versión ($APP_VERSION)."
                 }
             } catch (e: NoReleases) {
                 available = null
-                if (manual) status = "No published version yet: you have the latest ($APP_VERSION)."
+                if (manual) status = "Aún no hay ninguna versión publicada: tienes la última ($APP_VERSION)."
             } catch (e: Throwable) {
-                if (manual) status = "Could not look for updates: ${e.message}"
+                if (manual) status = "No se pudo buscar actualizaciones: ${e.message}"
             } finally { checking = false }
         }
     }
@@ -104,7 +104,7 @@ class Updater(private val http: OkHttpClient, private val scope: CoroutineScope,
     }
 
     private suspend fun download(u: AppUpdate) {
-        status = "Downloading version ${u.version}…"
+        status = "Descargando la versión ${u.version}…"
         try {
             val file = withContext(Dispatchers.IO) {
                 val dir = File(System.getProperty("java.io.tmpdir"), "orpheon-update").also { it.mkdirs() }
@@ -114,13 +114,13 @@ class Updater(private val http: OkHttpClient, private val scope: CoroutineScope,
                     val md = MessageDigest.getInstance("SHA-256")
                     out.inputStream().use { i -> val b = ByteArray(65536); while (true) { val n = i.read(b); if (n < 0) break; md.update(b, 0, n) } }
                     val got = md.digest().joinToString("") { "%02x".format(it) }
-                    if (!got.equals(want, true)) { out.delete(); throw IllegalStateException("the download does not match its checksum") }
+                    if (!got.equals(want, true)) { out.delete(); throw IllegalStateException("la descarga no coincide con su suma de comprobación") }
                 }
                 out
             }
             downloaded = file
-            status = "Version ${u.version} is ready to install."
-        } catch (e: Throwable) { status = "Download failed: ${e.message}" }
+            status = "La versión ${u.version} está lista para instalar."
+        } catch (e: Throwable) { status = "Falló la descarga: ${e.message}" }
     }
 
     /** Whether this copy was installed by the installer (so the .msi can replace it), not unzipped (portable). */

@@ -150,11 +150,11 @@ fun PlayerBar(app: AppState) {
             Box {
                 IconBtn(Ic.MORE, { more = true }, active = ui.sleepAtMs > 0 || app.settings.state.collectAsState().value.eqEnabled)
                 DropdownMenu(more, { more = false }) {
-                    DropdownMenuItem(text = { Text("Equalizer…") }, onClick = { more = false; eq = true })
+                    DropdownMenuItem(text = { Text("Ecualizador…") }, onClick = { more = false; eq = true })
                     listOf(15, 30, 45, 60, 90).forEach { m ->
-                        DropdownMenuItem(text = { Text("Pause in $m minutes") }, onClick = { app.player.setSleepTimer(m); more = false })
+                        DropdownMenuItem(text = { Text("Pausar en $m minutos") }, onClick = { app.player.setSleepTimer(m); more = false })
                     }
-                    if (ui.sleepAtMs > 0) DropdownMenuItem(text = { Text("Turn the sleep timer off") }, onClick = { app.player.setSleepTimer(0); more = false })
+                    if (ui.sleepAtMs > 0) DropdownMenuItem(text = { Text("Quitar el temporizador de sueño") }, onClick = { app.player.setSleepTimer(0); more = false })
                 }
             }
             IconBtn(if (ui.volume == 0f) Ic.MUTE else Ic.VOLUME, { app.player.setVolume(if (ui.volume == 0f) 0.8f else 0f) })
@@ -178,7 +178,7 @@ fun NowPlayingPanel(app: AppState) {
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(tint, Palette.Panel), endY = 760f))) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(song.album.ifBlank { "Now playing" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                Text(song.album.ifBlank { "Reproduciendo" }, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 IconBtn(Ic.CLOSE, { app.rightPanelOpen = false }, size = 14.dp)
             }
             Spacer(Modifier.height(12.dp))
@@ -200,8 +200,8 @@ fun NowPlayingPanel(app: AppState) {
             if (next.isNotEmpty()) {
                 Spacer(Modifier.height(18.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Next in queue", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    Text("Open queue", Modifier.clip(RoundedCornerShape(4.dp)).clickable { app.go(Route.Queue) }.padding(4.dp), color = Palette.TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("A continuación en la cola", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("Abrir la cola", Modifier.clip(RoundedCornerShape(4.dp)).clickable { app.go(Route.Queue) }.padding(4.dp), color = Palette.TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(6.dp))
                 next.forEachIndexed { i, s ->
@@ -227,16 +227,16 @@ private fun LyricsCard(app: AppState, ui: PlayerUi, tint: Color) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(card).clickable { app.nowPlayingOpen = true }.padding(16.dp),
     ) {
-        Text("Lyrics preview", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text("Vista previa de la letra", fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Spacer(Modifier.height(10.dp))
         when (val state = ui.lyrics) {
-            LyricsState.Idle -> Dim("Lyrics appear here when a lyrics extension has them.", maxLines = 3)
-            LyricsState.Loading -> Dim("Looking for the lyrics…")
+            LyricsState.Idle -> Dim("La letra aparece aquí cuando una extensión de letras la tiene.", maxLines = 3)
+            LyricsState.Loading -> Dim("Buscando la letra…")
             LyricsState.None -> Column {
-                Text("No lyrics for this song.", fontSize = 15.sp)
+                Text("No hay letra para esta canción.", fontSize = 15.sp)
                 Spacer(Modifier.height(6.dp))
-                Text("Lyrics come from extensions: add a lyrics extension in Extensions → Store.", color = Palette.TextDim, fontSize = 13.sp)
-                Text("Open the Store", Modifier.padding(top = 8.dp).clip(RoundedCornerShape(4.dp)).clickable { app.go(Route.Extensions) }.padding(4.dp), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text("La letra viene de extensiones: añade una extensión de letras en Extensiones → Tienda.", color = Palette.TextDim, fontSize = 13.sp)
+                Text("Abrir la Tienda", Modifier.padding(top = 8.dp).clip(RoundedCornerShape(4.dp)).clickable { app.go(Route.Extensions) }.padding(4.dp), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
             is LyricsState.Found -> {
                 val lyrics = state.lyrics
@@ -254,7 +254,7 @@ private fun LyricsCard(app: AppState, ui: PlayerUi, tint: Color) {
                         color = if (!lyrics.synced || (i == 0 && active >= 0)) Palette.Text else Palette.Text.copy(alpha = 0.55f),
                     )
                 }
-                Dim("Lyrics · ${lyrics.provider}", Modifier.padding(top = 10.dp))
+                Dim("Letra · ${lyrics.provider}", Modifier.padding(top = 10.dp))
             }
         }
     }
@@ -273,25 +273,30 @@ private fun dominantColor(b: ImageBitmap): Color = runCatching {
     if (n == 0) Color(0xFF3A3A3A) else lerp(Color((r / n).toFloat(), (g / n).toFloat(), (bl / n).toFloat()), Color.Black, 0.45f)
 }.getOrDefault(Color(0xFF3A3A3A))
 
+private fun presetLabel(name: String) = when (name) {
+    "Flat" -> "Plano"; "Bass boost" -> "Más graves"; "Treble boost" -> "Más agudos"; "Vocal" -> "Voces"
+    "Rock" -> "Rock"; "Pop" -> "Pop"; "Electronic" -> "Electrónica"; "Classical" -> "Clásica"; else -> name
+}
+
 @Composable
 fun EqualizerDialog(app: AppState, onClose: () -> Unit) {
     val settings by app.settings.state.collectAsState()
     AlertDialog(
         onDismissRequest = onClose,
         title = { Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Equalizer", Modifier.weight(1f))
+            Text("Ecualizador", Modifier.weight(1f))
             Switch(settings.eqEnabled, { on -> app.settings.update { it.copy(eqEnabled = on) }; app.player.refreshEqualizer() })
         } },
         text = {
             Column(Modifier.width(420.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                     Equalizer.PRESETS.keys.take(4).forEach { name ->
-                        FilterChip(false, { app.settings.update { it.copy(eqGains = Equalizer.PRESETS.getValue(name).toList(), eqEnabled = true) }; app.player.refreshEqualizer() }, label = { Text(name, fontSize = 12.sp) })
+                        FilterChip(false, { app.settings.update { it.copy(eqGains = Equalizer.PRESETS.getValue(name).toList(), eqEnabled = true) }; app.player.refreshEqualizer() }, label = { Text(presetLabel(name), fontSize = 12.sp) })
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
                     Equalizer.PRESETS.keys.drop(4).forEach { name ->
-                        FilterChip(false, { app.settings.update { it.copy(eqGains = Equalizer.PRESETS.getValue(name).toList(), eqEnabled = true) }; app.player.refreshEqualizer() }, label = { Text(name, fontSize = 12.sp) })
+                        FilterChip(false, { app.settings.update { it.copy(eqGains = Equalizer.PRESETS.getValue(name).toList(), eqEnabled = true) }; app.player.refreshEqualizer() }, label = { Text(presetLabel(name), fontSize = 12.sp) })
                     }
                 }
                 Equalizer.LABELS.forEachIndexed { i, label ->
@@ -311,7 +316,7 @@ fun EqualizerDialog(app: AppState, onClose: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onClose) { Text("Cerrar") } },
     )
 }
 
@@ -329,7 +334,7 @@ fun NowPlayingOverlay(app: AppState) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)))
         }
         Column(Modifier.fillMaxSize().padding(28.dp)) {
-            Row { TextButton(onClick = { app.nowPlayingOpen = false }) { Text("⌄  Close", color = Palette.Text) } }
+            Row { TextButton(onClick = { app.nowPlayingOpen = false }) { Text("⌄  Cerrar", color = Palette.Text) } }
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                     Cover(app, ui.song?.cover, 340.dp)
@@ -353,7 +358,7 @@ fun LyricsView(app: AppState, ui: PlayerUi) {
     when (val state = ui.lyrics) {
         LyricsState.Idle -> Unit
         LyricsState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        LyricsState.None -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Dim("No lyrics found for this song.") }
+        LyricsState.None -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Dim("No se encontró letra para esta canción.") }
         is LyricsState.Found -> {
             val lyrics = state.lyrics
             val list = rememberLazyListState()
@@ -369,7 +374,7 @@ fun LyricsView(app: AppState, ui: PlayerUi) {
                 }
             }
             Column {
-                Dim("Lyrics · ${lyrics.provider}")
+                Dim("Letra · ${lyrics.provider}")
                 LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 24.dp)) {
                     itemsIndexed(lyrics.lines) { i, line ->
                         val current = lyrics.synced && i == active

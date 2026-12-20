@@ -188,10 +188,10 @@ class ExtensionManager(
     private suspend fun download(url: String): ByteArray = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).header("User-Agent", "Orpheon-Desktop").build()
         http.newCall(request).execute().use { r ->
-            if (!r.isSuccessful) throw ExtensionException("HTTP ${r.code} from ${URI(url).host}")
+            if (!r.isSuccessful) throw ExtensionException("HTTP ${r.code} de ${URI(url).host}")
             val body = r.body
             val bytes = body.byteStream().use { it.readNBytes(MAX_DOWNLOAD + 1) }
-            if (bytes.size > MAX_DOWNLOAD) throw ExtensionException("download larger than ${MAX_DOWNLOAD / 1024 / 1024} MB")
+            if (bytes.size > MAX_DOWNLOAD) throw ExtensionException("descarga de más de ${MAX_DOWNLOAD / 1024 / 1024} MB")
             bytes
         }
     }
@@ -205,7 +205,7 @@ class ExtensionManager(
         if (text.startsWith("http", true) && text.substringBefore('?').endsWith(".zip", true) && GitHubRepo.parse(text) == null) {
             return Archive.toPackage(download(text))
         }
-        val repo = GitHubRepo.parse(text) ?: throw ExtensionException("not a repository or a .zip address: $text")
+        val repo = GitHubRepo.parse(text) ?: throw ExtensionException("no es un repositorio ni una dirección .zip: $text")
         return Archive.toPackage(download(repo.archive(GitHubRepo.HEAD, false)))
     }
 
@@ -219,8 +219,8 @@ class ExtensionManager(
         val official = async { runCatching { Catalog.parse(String(download(OFFICIAL_INDEX), Charsets.UTF_8)) } }
         val blockedJson = async { runCatching { BlockList.parse(String(download(GitHub.BLOCKED_URL), Charsets.UTF_8)) } }
         val found = async { runCatching { discover() } }
-        val off = official.await().also { r -> r.exceptionOrNull()?.let { errors += "Official list: ${it.message ?: it}" } }.getOrNull()
-        val com = found.await().also { r -> r.exceptionOrNull()?.let { errors += "Community: ${it.message ?: it}" } }.getOrNull()
+        val off = official.await().also { r -> r.exceptionOrNull()?.let { errors += "Lista oficial: ${it.message ?: it}" } }.getOrNull()
+        val com = found.await().also { r -> r.exceptionOrNull()?.let { errors += "Comunidad: ${it.message ?: it}" } }.getOrNull()
         val extraBlocks = blockedJson.await().getOrNull()?.blocked.orEmpty()
         if (off == null && com == null) throw ExtensionException(errors.joinToString("; "))
         // The official (reviewed, hash-checked) entries win a tie.
@@ -258,7 +258,7 @@ class ExtensionManager(
         else Archive.toPackage(download(Catalog.resolve(indexUrl, entry.url)))
         val sha = sha256(bytes)
         if (entry.sha256.isNotBlank() && !entry.sha256.equals(sha, ignoreCase = true)) {
-            throw ExtensionException("the package does not match the store's checksum: not installed")
+            throw ExtensionException("el paquete no coincide con la suma de comprobación de la tienda: no se instaló")
         }
         index.blocks(entry.id, sha)?.let { throw ExtensionException("blocked by the store: ${it.reason.ifBlank { "no reason given" }}") }
         return bytes

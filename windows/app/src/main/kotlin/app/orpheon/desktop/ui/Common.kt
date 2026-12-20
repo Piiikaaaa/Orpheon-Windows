@@ -167,11 +167,11 @@ fun SongRow(
         Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
             if (hovered || menu) IconBtn(Ic.MORE, { menu = true }, size = 18.dp)
             DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem(text = { Text("Play next") }, onClick = { app.player.playNext(listOf(song)); app.say("Plays next"); menu = false })
-                DropdownMenuItem(text = { Text("Add to queue") }, onClick = { app.player.addToQueue(listOf(song)); app.say("Added to the queue"); menu = false })
-                DropdownMenuItem(text = { Text("Add to a playlist…") }, onClick = { menu = false; pick = true })
-                song.albumUri?.let { uri -> DropdownMenuItem(text = { Text("Go to album") }, onClick = { menu = false; app.go(Route.Album(uri)) }) }
-                song.artistUri?.let { uri -> DropdownMenuItem(text = { Text("Go to artist") }, onClick = { menu = false; app.go(Route.Artist(uri)) }) }
+                DropdownMenuItem(text = { Text("Reproducir a continuación") }, onClick = { app.player.playNext(listOf(song)); app.say("Sonará a continuación"); menu = false })
+                DropdownMenuItem(text = { Text("Añadir a la cola") }, onClick = { app.player.addToQueue(listOf(song)); app.say("Añadida a la cola"); menu = false })
+                DropdownMenuItem(text = { Text("Añadir a una lista…") }, onClick = { menu = false; pick = true })
+                song.albumUri?.let { uri -> DropdownMenuItem(text = { Text("Ir al álbum") }, onClick = { menu = false; app.go(Route.Album(uri)) }) }
+                song.artistUri?.let { uri -> DropdownMenuItem(text = { Text("Ir al artista") }, onClick = { menu = false; app.go(Route.Artist(uri)) }) }
                 extraMenu { menu = false }
             }
         }
@@ -188,6 +188,6 @@ fun PlayButtons(app: AppState, songs: List<Song>, modifier: Modifier = Modifier)
             contentAlignment = Alignment.Center,
         ) { Icon(Ic.PLAY, Palette.OnAccent, 26.dp) }
         IconBtn(Ic.SHUFFLE, { app.player.shufflePlay(songs) }, enabled = songs.isNotEmpty(), size = 28.dp)
-        IconBtn(Ic.QUEUE, { app.player.addToQueue(songs); app.say("Added to the queue") }, enabled = songs.isNotEmpty(), size = 26.dp)
+        IconBtn(Ic.QUEUE, { app.player.addToQueue(songs); app.say("Añadida a la cola") }, enabled = songs.isNotEmpty(), size = 26.dp)
     }
 }

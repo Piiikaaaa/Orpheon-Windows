@@ -138,7 +138,7 @@ private fun SearchBox(app: AppState) {
             cursorBrush = SolidColor(Palette.Text),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (app.searchText.isEmpty()) Text("What do you want to play?", color = Palette.TextDim, fontSize = 15.sp)
+                    if (app.searchText.isEmpty()) Text("¿Qué quieres reproducir?", color = Palette.TextDim, fontSize = 15.sp)
                     inner()
                 }
             },
@@ -160,7 +160,7 @@ private fun LibraryPanel(app: AppState) {
     var name by remember { mutableStateOf("") }
     Column(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Your library", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Tu biblioteca", Modifier.weight(1f), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Box {
                 Row(
                     Modifier.clip(RoundedCornerShape(20.dp)).background(Palette.SurfaceHigh).clickable { menu = true }.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -168,16 +168,16 @@ private fun LibraryPanel(app: AppState) {
                 ) {
                     Icon(Ic.PLUS, Palette.Text, 14.dp)
                     Spacer(Modifier.width(6.dp))
-                    Text("Create", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Crear", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("New playlist") }, onClick = { menu = false; creating = true })
-                    DropdownMenuItem(text = { Text("Add a folder of music") }, onClick = { menu = false; app.libraryTab = 2; app.go(Route.Library) })
+                    DropdownMenuItem(text = { Text("Nueva lista") }, onClick = { menu = false; creating = true })
+                    DropdownMenuItem(text = { Text("Añadir una carpeta de música") }, onClick = { menu = false; app.libraryTab = 2; app.go(Route.Library) })
                 }
             }
         }
         Row(Modifier.padding(horizontal = 8.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Playlists", "On this computer").forEachIndexed { i, label ->
+            listOf("Listas", "En este equipo").forEachIndexed { i, label ->
                 val on = filterKind == i + 1
                 Text(
                     label,
@@ -192,33 +192,33 @@ private fun LibraryPanel(app: AppState) {
             BasicTextField(
                 text, { text = it }, Modifier.weight(1f), singleLine = true,
                 textStyle = TextStyle(color = Palette.Text, fontSize = 13.sp), cursorBrush = SolidColor(Palette.Text),
-                decorationBox = { inner -> Box { if (text.isEmpty()) Text("Search in your library", color = Palette.TextDim, fontSize = 13.sp); inner() } },
+                decorationBox = { inner -> Box { if (text.isEmpty()) Text("Buscar en tu biblioteca", color = Palette.TextDim, fontSize = 13.sp); inner() } },
             )
         }
         Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
             fun shown(title: String) = text.isBlank() || title.contains(text, ignoreCase = true)
-            if (filterKind != 2 && filterKind != 1 && shown("Liked songs")) item {
+            if (filterKind != 2 && filterKind != 1 && shown("Canciones que te gustan")) item {
                 LibraryItem(
-                    title = "Liked songs", subtitle = "Playlist · ${data.liked.size} songs", selected = app.route == Route.Library && app.libraryTab == 0,
+                    title = "Canciones que te gustan", subtitle = "Lista · ${data.liked.size} canciones", selected = app.route == Route.Library && app.libraryTab == 0,
                     tile = { Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(Color(0xFF4500F5), Color(0xFF9A8CF5)))), contentAlignment = Alignment.Center) { Icon(Ic.HEART_FILLED, Color.White, 22.dp) } },
                 ) { app.libraryTab = 0; app.go(Route.Library) }
             }
             if (filterKind != 2) items(data.playlists.filter { shown(it.name) }, key = { it.id }) { p ->
                 LibraryItem(
-                    title = p.name, subtitle = "Playlist · ${p.songs.size} songs", selected = (app.route as? Route.Playlist)?.id == p.id,
+                    title = p.name, subtitle = "Lista · ${p.songs.size} canciones", selected = (app.route as? Route.Playlist)?.id == p.id,
                     tile = { Cover(app, p.coverUrl(), 48.dp) },
                 ) { app.go(Route.Playlist(p.id)) }
             }
-            if (filterKind != 1 && shown("On this computer")) item {
+            if (filterKind != 1 && shown("En este equipo")) item {
                 LibraryItem(
-                    title = "On this computer", subtitle = "${local.size} songs", selected = app.route == Route.Library && app.libraryTab == 2,
+                    title = "En este equipo", subtitle = "${local.size} canciones", selected = app.route == Route.Library && app.libraryTab == 2,
                     tile = { Box(Modifier.fillMaxSize().background(Palette.SurfaceHigh), contentAlignment = Alignment.Center) { Text("♫", fontSize = 22.sp, color = Palette.TextDim) } },
                 ) { app.libraryTab = 2; app.go(Route.Library) }
             }
-            if (filterKind == 0 && shown("Recently played")) item {
+            if (filterKind == 0 && shown("Reproducido recientemente")) item {
                 LibraryItem(
-                    title = "Recently played", subtitle = "${data.history.size} songs", selected = app.route == Route.Library && app.libraryTab == 3,
+                    title = "Reproducido recientemente", subtitle = "${data.history.size} canciones", selected = app.route == Route.Library && app.libraryTab == 3,
                     tile = { Box(Modifier.fillMaxSize().background(Palette.SurfaceHigh), contentAlignment = Alignment.Center) { Text("↺", fontSize = 24.sp, color = Palette.TextDim) } },
                 ) { app.libraryTab = 3; app.go(Route.Library) }
             }
@@ -226,14 +226,14 @@ private fun LibraryPanel(app: AppState) {
     }
     if (creating) AlertDialog(
         onDismissRequest = { creating = false },
-        title = { Text("New playlist") },
-        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Name") }) },
+        title = { Text("Nueva lista") },
+        text = { OutlinedTextField(name, { name = it }, singleLine = true, label = { Text("Nombre") }) },
         confirmButton = {
             TextButton(enabled = name.isNotBlank(), onClick = {
                 val id = app.library.createPlaylist(name); name = ""; creating = false; app.go(Route.Playlist(id))
-            }) { Text("Create") }
+            }) { Text("Crear") }
         },
-        dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = { creating = false }) { Text("Cancelar") } },
     )
 }
 
@@ -275,7 +275,7 @@ private fun ConfirmDialog(app: AppState) {
         onDismissRequest = { app.extensions.answerConfirm(false) },
         title = { Text(app.extensions.installed.value.firstOrNull { it.manifest.id == r.extensionId }?.manifest?.name ?: r.extensionId) },
         text = { Text(r.text) },
-        confirmButton = { TextButton(onClick = { app.extensions.answerConfirm(true) }) { Text("Allow") } },
+        confirmButton = { TextButton(onClick = { app.extensions.answerConfirm(true) }) { Text("Permitir") } },
         dismissButton = { TextButton(onClick = { app.extensions.answerConfirm(false) }) { Text("No") } },
     )
 }
@@ -288,14 +288,14 @@ private fun UpdateDialog(app: AppState) {
     val ready = app.updater.downloaded != null
     AlertDialog(
         onDismissRequest = { app.updater.prompt = false },
-        title = { Text("Orpheon ${u.version} is available") },
+        title = { Text("Orpheon ${u.version} ya está disponible") },
         text = {
             Column(Modifier.width(420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (ready) "The update is downloaded. Orpheon will close, install it and open again." else app.updater.status.ifBlank { "Downloading…" }, fontSize = 14.sp)
+                Text(if (ready) "La actualización está descargada. Orpheon se cerrará, la instalará y se abrirá de nuevo." else app.updater.status.ifBlank { "Descargando…" }, fontSize = 14.sp)
                 if (u.notes.isNotBlank()) Text(u.notes.take(600), fontSize = 13.sp, color = Palette.TextDim)
             }
         },
-        confirmButton = { TextButton(onClick = { app.updater.prompt = false; app.updater.installNow() }, enabled = ready || u.msiUrl == null) { Text(if (ready) "Install and restart" else "Open release page") } },
-        dismissButton = { TextButton(onClick = { app.updater.prompt = false }) { Text("Later") } },
+        confirmButton = { TextButton(onClick = { app.updater.prompt = false; app.updater.installNow() }, enabled = ready || u.msiUrl == null) { Text(if (ready) "Instalar y reiniciar" else "Abrir la página de la versión") } },
+        dismissButton = { TextButton(onClick = { app.updater.prompt = false }) { Text("Más tarde") } },
     )
 }

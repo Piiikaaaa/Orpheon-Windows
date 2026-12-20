@@ -35,8 +35,8 @@ import app.orpheon.desktop.dataFolder
 
 private val PROVIDER_NAMES = mapOf(
     "deezer" to "Deezer",
-    "ytmusic" to "YouTube Music (metadata only)",
-    "tidal" to "TIDAL (metadata only)",
+    "ytmusic" to "YouTube Music (solo metadatos)",
+    "tidal" to "TIDAL (solo metadatos)",
     "itunes" to "iTunes / Apple Music",
     "musicbrainz" to "MusicBrainz",
 )
@@ -62,17 +62,17 @@ fun SettingsScreen(app: AppState) {
     val off = all.filter { it !in s.providerOrder }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp)) {
         Spacer(Modifier.height(24.dp))
-        Title("Settings")
+        Title("Ajustes")
 
-        SectionTitle("Appearance and window")
-        SwitchRow("Immersive player", "The cover, blurred, behind the full player, with the lyrics beside it.", s.immersive) { v -> app.settings.update { it.copy(immersive = v) } }
-        SwitchRow("Keep playing in the tray", "Closing the window hides it next to the clock; use the tray menu to quit.", s.closeToTray) { v -> app.settings.update { it.copy(closeToTray = v) } }
+        SectionTitle("Aspecto y ventana")
+        SwitchRow("Reproductor inmersivo", "La portada, desenfocada, detrás del reproductor completo, con la letra al lado.", s.immersive) { v -> app.settings.update { it.copy(immersive = v) } }
+        SwitchRow("Seguir sonando en la bandeja", "Al cerrar la ventana se oculta junto al reloj; usa el menú de la bandeja para salir.", s.closeToTray) { v -> app.settings.update { it.copy(closeToTray = v) } }
 
-        SectionTitle("Sound")
-        OutlinedButton(onClick = { eq = true }) { Text("🎚  Equalizer" + if (s.eqEnabled) " (on)" else "") }
+        SectionTitle("Sonido")
+        OutlinedButton(onClick = { eq = true }) { Text("🎚  Ecualizador" + if (s.eqEnabled) " (activado)" else "") }
 
-        SectionTitle("Where songs are searched")
-        Dim("Public catalogues, in the order they are asked. They name the songs; they do not play them.", maxLines = 2)
+        SectionTitle("Dónde se buscan las canciones")
+        Dim("Catálogos públicos, en el orden en que se consultan. Nombran las canciones; no las reproducen.", maxLines = 2)
         s.providerOrder.forEachIndexed { i, id ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(true, { app.settings.update { st -> st.copy(providerOrder = st.providerOrder - id) } }, enabled = s.providerOrder.size > 1)
@@ -89,29 +89,29 @@ fun SettingsScreen(app: AppState) {
         }
         OutlinedTextField(
             s.countryCode, { v -> app.settings.update { it.copy(countryCode = v.uppercase().take(2)) } },
-            label = { Text("Country (2 letters)") }, singleLine = true, modifier = Modifier.width(220.dp).padding(top = 8.dp),
+            label = { Text("País (2 letras)") }, singleLine = true, modifier = Modifier.width(220.dp).padding(top = 8.dp),
         )
 
-        SectionTitle("Updates")
-        SwitchRow("Update automatically", "Looks for a new version when Orpheon starts (and every few hours), downloads it in the background and asks before installing.", s.autoUpdate) { v -> app.settings.update { it.copy(autoUpdate = v) } }
-        SwitchRow("Update extensions automatically", "Installed extensions are updated in the background. One that asks for more than before (a new permission or address) waits for your review in the Store.", s.autoUpdateExtensions) { v -> app.settings.update { it.copy(autoUpdateExtensions = v) } }
+        SectionTitle("Actualizaciones")
+        SwitchRow("Actualizar automáticamente", "Busca una versión nueva al abrir Orpheon (y cada pocas horas), la descarga en segundo plano y pregunta antes de instalar.", s.autoUpdate) { v -> app.settings.update { it.copy(autoUpdate = v) } }
+        SwitchRow("Actualizar las extensiones automáticamente", "Las extensiones instaladas se actualizan en segundo plano. Una que pida más que antes (un permiso o una dirección nuevos) espera tu revisión en la Tienda.", s.autoUpdateExtensions) { v -> app.settings.update { it.copy(autoUpdateExtensions = v) } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = { app.updater.check(manual = true) }, enabled = !app.updater.checking) { Text("Check now") }
-            if (app.updater.downloaded != null) Button(onClick = { app.updater.installNow() }) { Text("Install ${app.updater.available?.version} and restart") }
+            OutlinedButton(onClick = { app.updater.check(manual = true) }, enabled = !app.updater.checking) { Text("Buscar ahora") }
+            if (app.updater.downloaded != null) Button(onClick = { app.updater.installNow() }) { Text("Instalar ${app.updater.available?.version} y reiniciar") }
         }
         if (app.updater.status.isNotBlank()) Dim(app.updater.status, maxLines = 2)
 
-        SectionTitle("About")
-        Text("Orpheon for Windows ${APP_VERSION}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-        Dim("A desktop port of Orpheon by kota-zo. Free software under the GNU GPL version 3: you may use, study, change and share it, and the source of any version you share must stay available under the same licence.", maxLines = 5)
+        SectionTitle("Acerca de")
+        Text("Orpheon para Windows ${APP_VERSION}", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        Dim("Una versión de escritorio de Orpheon, de kota-zo. Software libre bajo la GNU GPL versión 3: puedes usarlo, estudiarlo, cambiarlo y compartirlo, y el código de cualquier versión que compartas debe seguir disponible bajo la misma licencia.", maxLines = 5)
         Spacer(Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { openLink("https://github.com/kota-zo/Orpheon") }) { Text("Orpheon on GitHub") }
+            TextButton(onClick = { openLink("https://github.com/kota-zo/Orpheon") }) { Text("Orpheon en GitHub") }
             TextButton(onClick = { openLink("https://www.gnu.org/licenses/gpl-3.0.html") }) { Text("GPL-3.0") }
-            TextButton(onClick = { openLink("https://github.com/kushagrasinghx/BitChord") }) { Text("BitChord (Immersive look)") }
+            TextButton(onClick = { openLink("https://github.com/kushagrasinghx/BitChord") }) { Text("BitChord (aspecto inmersivo)") }
         }
-        Dim("Audio decoding by FFmpeg through JavaCV (LGPL/GPL). Lyrics by LRCLIB. Covers and metadata come from the public catalogues above.", maxLines = 3)
-        Dim("Your data lives in: ${app.dataFolder()}", maxLines = 2)
+        Dim("Decodificación de audio con FFmpeg a través de JavaCV (LGPL/GPL). Letras de LRCLIB. Las portadas y los metadatos vienen de los catálogos públicos de arriba.", maxLines = 3)
+        Dim("Tus datos están en: ${app.dataFolder()}", maxLines = 2)
         Spacer(Modifier.height(32.dp))
     }
     if (eq) EqualizerDialog(app) { eq = false }

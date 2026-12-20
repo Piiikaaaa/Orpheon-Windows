@@ -237,19 +237,19 @@ class PlayerController(
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                fail(song, e.message ?: "Could not play this song")
+                fail(song, e.message ?: "No se pudo reproducir esta canción")
             }
         }
     }
 
     private suspend fun resolve(song: Song): Pair<AudioSource, String?> {
-        song.localPath?.let { return AudioSource.LocalFile(it) to "File on this computer" }
+        song.localPath?.let { return AudioSource.LocalFile(it) to "Archivo de este equipo" }
         // The recording's ISRC tells the same song apart across sources.
         val withIsrc = if (song.isrc != null) song else song.copy(
             isrc = runCatching { withTimeout(4_000) { catalogs.chain().isrc(song.uri) } }.getOrNull(),
         )
         val stream = extensions.audioStream(withIsrc)
-            ?: throw NoSource("No audio source has this song. Install or turn on an audio-source extension in Extensions.")
+            ?: throw NoSource("Ninguna fuente de audio tiene esta canción. Instala o activa una extensión de fuente de audio en Extensiones.")
         val manifest = stream.manifest
         val source = if (!manifest.isNullOrEmpty()) AudioSource.DashManifest(manifest, stream.headers) else AudioSource.Url(stream.url, stream.headers)
         val name = stream.providerId?.let { id -> extensions.installed.value.firstOrNull { it.manifest.id == id }?.manifest?.name }

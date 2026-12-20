@@ -68,17 +68,17 @@ fun ExtensionsScreen(app: AppState) {
                 val zip = load()
                 pending = zip to app.extensions.preview(zip)
             } catch (e: Throwable) {
-                app.say("Not installed: ${e.message}")
+                app.say("No se instaló: ${e.message}")
             } finally { busy = false }
         }
     }
 
     Column(Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
         Spacer(Modifier.height(24.dp))
-        Title("Extensions")
-        Dim("Extensions give Orpheon its sound and more: audio sources, lyrics, scrobbling. You choose them, and each shows what it asks before it is installed.", maxLines = 3)
+        Title("Extensiones")
+        Dim("Las extensiones dan a Orpheon su sonido y más: fuentes de audio, letras, scrobbling. Las eliges tú y cada una muestra lo que pide antes de instalarse.", maxLines = 3)
         TabRow(tab, Modifier.padding(top = 12.dp), containerColor = androidx.compose.ui.graphics.Color.Transparent) {
-            listOf("Installed", "Store", "Install from…").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
+            listOf("Instaladas", "Tienda", "Instalar desde…").forEachIndexed { i, t -> Tab(tab == i, { tab = i }, text = { Text(t) }) }
         }
         when (tab) {
             0 -> InstalledTab(app)
@@ -93,9 +93,9 @@ fun ExtensionsScreen(app: AppState) {
             scope.launch {
                 try {
                     val done = app.extensions.install(zip)
-                    app.say("${done.manifest.name} installed")
+                    app.say("${done.manifest.name} instalada")
                     tab = 0
-                } catch (e: Throwable) { app.say("Not installed: ${e.message}") }
+                } catch (e: Throwable) { app.say("No se instaló: ${e.message}") }
             }
         })
     }
@@ -106,15 +106,15 @@ fun ExtensionsScreen(app: AppState) {
 private fun InstallDialog(m: Manifest, onCancel: () -> Unit, onInstall: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Install ${m.name}?") },
+        title = { Text("¿Instalar ${m.name}?") },
         text = {
             Column(Modifier.width(460.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Dim("${m.name} ${m.version} · by ${m.author}")
+                Dim("${m.name} ${m.version} · de ${m.author}")
                 if (m.description.isNotBlank()) Text(m.description, fontSize = 14.sp)
                 Spacer(Modifier.height(6.dp))
-                Text("It asks to:", fontWeight = FontWeight.SemiBold)
+                Text("Pide permiso para:", fontWeight = FontWeight.SemiBold)
                 val asks = m.declared()
-                if (asks.isEmpty()) Dim("Nothing.")
+                if (asks.isEmpty()) Dim("Nada.")
                 asks.forEach { a ->
                     Column {
                         Text("• ${a.name}${if (a.hosts.isNotEmpty()) "  (${a.hosts.joinToString(", ")})" else ""}", fontSize = 14.sp)
@@ -122,11 +122,11 @@ private fun InstallDialog(m: Manifest, onCancel: () -> Unit, onInstall: () -> Un
                     }
                 }
                 Spacer(Modifier.height(6.dp))
-                Dim("Only install extensions from authors you trust.", maxLines = 2)
+                Dim("Instala solo extensiones de autores en los que confíes.", maxLines = 2)
             }
         },
-        confirmButton = { Button(onClick = onInstall) { Text("Install") } },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        confirmButton = { Button(onClick = onInstall) { Text("Instalar") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar") } },
     )
 }
 
@@ -134,7 +134,7 @@ private fun InstallDialog(m: Manifest, onCancel: () -> Unit, onInstall: () -> Un
 private fun InstalledTab(app: AppState) {
     val installed by app.extensions.installed.collectAsState()
     val settings by app.settings.state.collectAsState()
-    if (installed.isEmpty()) { Empty("No extension installed. Open “Store” to browse the official list."); return }
+    if (installed.isEmpty()) { Empty("No hay ninguna extensión instalada. Abre «Tienda» para ver la lista oficial."); return }
     // The order in which audio sources and lyrics extensions are asked.
     val order = (settings.sourceOrder.filter { id -> installed.any { it.manifest.id == id } } + installed.map { it.manifest.id }.filter { it !in settings.sourceOrder })
     val sorted = order.mapNotNull { id -> installed.firstOrNull { it.manifest.id == id } }
@@ -166,21 +166,21 @@ private fun ExtensionCard(app: AppState, ext: InstalledExtension, position: Int,
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(m.name, fontWeight = FontWeight.SemiBold)
-                Dim("${m.version} · ${m.author}" + listOfNotNull(if (ext.providesAudio) "audio" else null, if (ext.providesLyrics) "lyrics" else null).let { if (it.isEmpty()) "" else " · " + it.joinToString(", ") })
+                Dim("${m.version} · ${m.author}" + listOfNotNull(if (ext.providesAudio) "audio" else null, if (ext.providesLyrics) "letras" else null).let { if (it.isEmpty()) "" else " · " + it.joinToString(", ") })
             }
             Switch(ext.enabled, { app.extensions.setEnabled(m.id, it) })
         }
         if (m.description.isNotBlank()) Dim(m.description, Modifier.padding(top = 8.dp), maxLines = 3)
         ext.error?.let { Text(it, color = Palette.Danger, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (m.settings.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Hide settings" else "Settings") }
-            TextButton(onClick = { logOpen = true }) { Text("Log") }
+            if (m.settings.isNotEmpty()) TextButton(onClick = { open = !open }) { Text(if (open) "Ocultar ajustes" else "Ajustes") }
+            TextButton(onClick = { logOpen = true }) { Text("Registro") }
             if (ext.providesAudio || ext.providesLyrics) {
-                TextButton(onClick = { move(-1) }, enabled = position > 0) { Text("↑ Ask earlier") }
-                TextButton(onClick = { move(1) }, enabled = position < count - 1) { Text("↓ Later") }
+                TextButton(onClick = { move(-1) }, enabled = position > 0) { Text("↑ Consultar antes") }
+                TextButton(onClick = { move(1) }, enabled = position < count - 1) { Text("↓ Consultar después") }
             }
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { confirmRemove = true }) { Text("Remove", color = Palette.Danger) }
+            TextButton(onClick = { confirmRemove = true }) { Text("Quitar", color = Palette.Danger) }
         }
         if (open) {
             Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -190,17 +190,17 @@ private fun ExtensionCard(app: AppState, ext: InstalledExtension, position: Int,
     }
     if (logOpen) AlertDialog(
         onDismissRequest = { logOpen = false },
-        title = { Text("${m.name}: log") },
+        title = { Text("${m.name}: registro") },
         text = { Box(Modifier.width(560.dp).height(280.dp)) { LazyColumn { items(logs[m.id].orEmpty().asReversed()) { Text(it, fontSize = 12.sp) } } } },
-        confirmButton = { TextButton(onClick = { logOpen = false }) { Text("Close") } },
-        dismissButton = { TextButton(onClick = { app.extensions.clearLog(m.id) }) { Text("Clear") } },
+        confirmButton = { TextButton(onClick = { logOpen = false }) { Text("Cerrar") } },
+        dismissButton = { TextButton(onClick = { app.extensions.clearLog(m.id) }) { Text("Borrar") } },
     )
     if (confirmRemove) AlertDialog(
         onDismissRequest = { confirmRemove = false },
-        title = { Text("Remove ${m.name}?") },
-        text = { Text("Its settings and data are deleted too.") },
-        confirmButton = { TextButton(onClick = { app.extensions.uninstall(m.id); confirmRemove = false }) { Text("Remove") } },
-        dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancel") } },
+        title = { Text("¿Quitar ${m.name}?") },
+        text = { Text("Sus ajustes y datos también se borran.") },
+        confirmButton = { TextButton(onClick = { app.extensions.uninstall(m.id); confirmRemove = false }) { Text("Quitar") } },
+        dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Cancelar") } },
     )
 }
 
@@ -244,14 +244,14 @@ private fun StoreTab(app: AppState, busy: Boolean, onInstall: (Catalog, Catalog.
     val state = rememberLoad(reload) { app.extensions.storeIndex() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(filter, { filter = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Filter") })
-            OutlinedButton(onClick = { reload++ }) { Text("Refresh") }
+            OutlinedTextField(filter, { filter = it }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Filtrar") })
+            OutlinedButton(onClick = { reload++ }) { Text("Actualizar lista") }
         }
         LoadView(state) { index ->
             val shown = index.extensions.filter { it.compatible(APP_VERSION) }.filter {
                 filter.isBlank() || (it.name + it.description + it.tags.joinToString(" ")).contains(filter, ignoreCase = true)
             }
-            if (shown.isEmpty()) Empty(if (filter.isBlank()) "No extensions found yet. The store reads the official list and the repositories tagged “myspoti-extension” on GitHub, GitLab and Codeberg. Try Refresh." else "Nothing found.")
+            if (shown.isEmpty()) Empty(if (filter.isBlank()) "Aún no se han encontrado extensiones. La tienda lee la lista oficial y los repositorios con la etiqueta «myspoti-extension» en GitHub, GitLab y Codeberg. Prueba «Actualizar lista»." else "No se encontró nada.")
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(shown, key = { it.id }) { e ->
                     val have = installed.firstOrNull { it.manifest.id == e.id }
@@ -267,7 +267,7 @@ private fun StoreTab(app: AppState, busy: Boolean, onInstall: (Catalog, Catalog.
                         Spacer(Modifier.width(12.dp))
                         val upToDate = have != null && have.manifest.versionCode >= e.versionCode
                         Button(onClick = { onInstall(index, e) }, enabled = !busy && !upToDate) {
-                            Text(if (have == null) "Install" else if (upToDate) "Installed" else "Update")
+                            Text(if (have == null) "Instalar" else if (upToDate) "Instalada" else "Actualizar")
                         }
                     }
                 }
@@ -280,16 +280,16 @@ private fun StoreTab(app: AppState, busy: Boolean, onInstall: (Catalog, Catalog.
 private fun InstallFromTab(app: AppState, busy: Boolean, prepare: (suspend () -> ByteArray) -> Unit) {
     var source by remember { mutableStateOf("") }
     Column(Modifier.fillMaxWidth().padding(top = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("From a repository or a .zip address", fontWeight = FontWeight.SemiBold)
+        Text("Desde un repositorio o una dirección .zip", fontWeight = FontWeight.SemiBold)
         OutlinedTextField(
             source, { source = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("owner/name, https://github.com/owner/name or https://…/extension.zip") },
+            placeholder = { Text("propietario/nombre, https://github.com/propietario/nombre o https://…/extension.zip") },
         )
-        Button(onClick = { prepare { app.extensions.fetchPackage(source) } }, enabled = source.isNotBlank() && !busy) { Text("Look at it") }
+        Button(onClick = { prepare { app.extensions.fetchPackage(source) } }, enabled = source.isNotBlank() && !busy) { Text("Revisarla") }
         Spacer(Modifier.height(10.dp))
-        Text("From a file", fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = { prepare { chooseFile("Choose an extension package", "zip")?.readBytes() ?: error("no file chosen") } }, enabled = !busy) { Text("Choose a .zip…") }
-        Dim("Nothing is installed until you have seen what the extension asks.")
+        Text("Desde un archivo", fontWeight = FontWeight.SemiBold)
+        OutlinedButton(onClick = { prepare { chooseFile("Elige un paquete de extensión", "zip")?.readBytes() ?: error("no se eligió ningún archivo") } }, enabled = !busy) { Text("Elegir un .zip…") }
+        Dim("No se instala nada hasta que hayas visto lo que pide la extensión.")
     }
 }
 
